@@ -1,0 +1,744 @@
+'use strict';
+
+const REDIRECT_FLAG = 'ntp-redirected';
+const CHROME_NTP = 'chrome://new-tab-page/';
+const EXPORT_FORMAT = 'custom-chromium-start-page';
+const MAX_COLS = 14;
+const MAX_ROWS = 60;
+
+const DEFAULT_SETTINGS = {
+  alwaysNewTab: true,
+  theme: 'dark', // 'dark' | 'light'
+  bgType: 'color', // 'color' | 'image'
+  bgColor: '#1f2937',
+  bgImage: '', // URL o data URL (base64) si es un archivo local
+  bgDim: 30, // intensidad de la capa de color sobre la imagen (0–100)
+  bgDimColor: '#000000', // color de esa capa
+  focusSearch: true, // mover el foco de la barra de direcciones al buscador
+  gridCols: 8,
+  gridRows: 4,
+  openAppsInWindow: false,
+  showLabels: true, // mostrar el nombre bajo cada icono
+  labelColor: '#ffffff', // color de ese texto (blanco por defecto)
+};
+
+const DEFAULT_ITEMS = [
+  { title: 'Gmail', url: 'https://mail.google.com/' },
+  { title: 'YouTube', url: 'https://www.youtube.com/' },
+  { title: 'Google Calendar', url: 'https://calendar.google.com/' },
+];
+
+const state = { items: [], settings: { ...DEFAULT_SETTINGS } };
+let editingId = null;
+let pendingCell = null; // casilla {r, c} elegida al pulsar un hueco vacío
+let editMode = false; // false = acceso y ordenación, true = edición
+
+const $ = (selector) => document.querySelector(selector);
+const grid = $('#grid');
+const dlgItem = $('#dlg-item');
+const dlgSettings = $('#dlg-settings');
+const fTitle = $('#f-title');
+const fUrl = $('#f-url');
+const fIcon = $('#f-icon');
+
+const saveItems = () => chrome.storage.local.set({ items: state.items });
+const saveSettings = () => chrome.storage.local.set({ settings: state.settings });
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+/* ------------------------------------------------------------------ */
+/* Arranque                                                            */
+/* ------------------------------------------------------------------ */
+
+init();
+
+async function init() {
+  const params = new URLSearchParams(location.search);
+  const data = await chrome.storage.local.get(['items', 'settings']);
+  state.settings = { ...DEFAULT_SETTINGS, ...(data.settings || {}) };
+
+  // Si el usuario ha desactivado "usar como nueva pestaña", volvemos a la página de Chrome
+  // (salvo que la página se haya abierto a propósito con el icono de la extensión).
+  if (!state.settings.alwaysNewTab && !params.has('force') && (await redirectToChromeNtp())) return;
+  sessionStorage.removeItem(REDIRECT_FLAG);
+
+  // Foco en el buscador: Chrome/Edge dejan el cursor en la barra de direcciones cuando una extensión
+  // sustituye la pestaña nueva, y solo lo pasan a la página si esta navega con location.replace().
+  // Recargamos una vez (?focus=1); a cambio, la barra de direcciones muestra la dirección de la extensión.
+  if (state.settings.focusSearch && !params.has('force') && !params.has('focus')) {
+    location.replace(`${location.pathname}?focus=1`);
+    return;
+  }
+
+  if (Array.isArray(data.items)) {
+    state.items = data.items;
+  } else {
+    state.items = DEFAULT_ITEMS.map((item, i) => ({ id: crypto.randomUUID(), icon: '', r: 0, c: i, ...item }));
+    await saveItems();
+  }
+  // Los iconos sin casilla (versiones anteriores) se colocan en orden.
+  if (normalizePositions()) await saveItems();
+
+  applyTheme();
+  applyBackground();
+  applyLabels();
+  render();
+  bindUI();
+  document.body.classList.remove('loading');
+  focusSearch();
+}
+
+function focusSearch() {
+  if (document.querySelector('dialog[open]')) return;
+  $('#q').focus({ preventScroll: true });
+}
+
+async function redirectToChromeNtp() {
+  // La marca evita un bucle infinito si Chrome vuelve a aplicar el override.
+  if (sessionStorage.getItem(REDIRECT_FLAG) === '1') return false;
+  sessionStorage.setItem(REDIRECT_FLAG, '1');
+  try {
+    const tab = await chrome.tabs.getCurrent();
+    if (!tab) return false;
+    await chrome.tabs.update(tab.id, { url: CHROME_NTP });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Tema y fondo                                                        */
+/* ------------------------------------------------------------------ */
+
+function applyTheme() {
+  document.documentElement.dataset.theme = state.settings.theme === 'light' ? 'light' : 'dark';
+}
+
+function applyBackground() {
+  const { bgType, bgColor, bgImage, bgDim, bgDimColor } = state.settings;
+  const useImage = bgType === 'image' && Boolean(bgImage);
+  const bg = $('#bg');
+  bg.style.backgroundColor = bgColor;
+  bg.style.backgroundImage = useImage ? `url(${JSON.stringify(bgImage)})` : 'none';
+  // Capa de color sobre la imagen
+  const dim = $('#bg-dim');
+  dim.style.backgroundColor = bgDimColor;
+  dim.style.opacity = useImage ? String(bgDim / 100) : '0';
+  // Fondo claro (color claro, o capa clara e intensa sobre la imagen): ajusta líneas, resaltados y el «+».
+  // El color del texto de los iconos no cambia solo: lo elige el usuario (ver applyLabels).
+  const lightBackground = useImage ? bgDim >= 55 && luminance(bgDimColor) > 0.6 : luminance(bgColor) > 0.6;
+  document.body.classList.toggle('bg-light', lightBackground);
+}
+
+// Texto bajo los iconos: mostrar/ocultar y color (blanco por defecto)
+function applyLabels() {
+  const { showLabels, labelColor } = state.settings;
+  grid.classList.toggle('no-labels', !showLabels);
+  document.body.style.setProperty('--label-color', labelColor);
+  // Sombra suave solo si el texto es claro, para que se lea sobre fondos variados
+  document.body.style.setProperty('--label-shadow', luminance(labelColor) > 0.6 ? '0 1px 3px rgba(0, 0, 0, .6)' : 'none');
+}
+
+function luminance(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+}
+
+async function imageFileToDataUrl(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 2560 / bitmap.width, 1600 / bitmap.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return canvas.toDataURL('image/jpeg', 0.88);
+}
+
+/* ------------------------------------------------------------------ */
+/* Modos: acceso y ordenación / edición                                */
+/* ------------------------------------------------------------------ */
+
+function setEditMode(on) {
+  editMode = on;
+  document.body.classList.toggle('editing', on);
+  const button = $('#btn-edit');
+  const label = on ? 'Salir del modo edición' : 'Modo edición';
+  button.setAttribute('aria-pressed', String(on));
+  button.setAttribute('aria-label', label);
+  button.title = label;
+}
+
+/* ------------------------------------------------------------------ */
+/* Cuadrícula por casillas                                             */
+/* ------------------------------------------------------------------ */
+
+const hasPos = (item) => Number.isInteger(item.r) && Number.isInteger(item.c) && item.r >= 0 && item.c >= 0;
+
+// Columnas = las de ajustes (o más, si algún icono queda más a la derecha).
+// Filas = las de ajustes, y siempre una fila libre bajo el último icono para poder seguir creciendo.
+function gridSize() {
+  let cols = state.settings.gridCols;
+  let lastRow = -1;
+  for (const item of state.items) {
+    if (!hasPos(item)) continue;
+    cols = Math.max(cols, item.c + 1);
+    lastRow = Math.max(lastRow, item.r);
+  }
+  return { cols, rows: Math.max(state.settings.gridRows, lastRow + 2) };
+}
+
+function firstFreeCell() {
+  const { cols } = gridSize();
+  const taken = new Set(state.items.filter(hasPos).map((i) => `${i.r},${i.c}`));
+  for (let r = 0; ; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (!taken.has(`${r},${c}`)) return { r, c };
+    }
+  }
+}
+
+// Da casilla a los iconos que no la tienen (o que comparten casilla). Devuelve true si cambió algo.
+function normalizePositions() {
+  const seen = new Set();
+  const loose = [];
+  for (const item of state.items) {
+    const key = `${item.r},${item.c}`;
+    if (hasPos(item) && !seen.has(key)) seen.add(key);
+    else loose.push(item);
+  }
+  for (const item of loose) {
+    delete item.r;
+    delete item.c;
+  }
+  for (const item of loose) Object.assign(item, firstFreeCell());
+  return loose.length > 0;
+}
+
+function render() {
+  const { cols, rows } = gridSize();
+  grid.style.setProperty('--cols', String(cols));
+  const byPos = new Map(state.items.filter(hasPos).map((i) => [`${i.r},${i.c}`, i]));
+
+  const cells = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const cell = el('div', { className: 'cell' });
+      cell.dataset.r = String(r);
+      cell.dataset.c = String(c);
+      const item = byPos.get(`${r},${c}`);
+      cell.append(item ? createTile(item) : createEmptySlot(r, c));
+      cells.push(cell);
+    }
+  }
+  grid.replaceChildren(...cells);
+}
+
+function createTile(item) {
+  const tile = el('div', { className: 'tile', draggable: true });
+  tile.dataset.id = item.id;
+
+  const link = el('a', {
+    className: 'link',
+    href: item.url,
+    target: '_self',
+    rel: 'noopener',
+    draggable: false,
+    title: item.title,
+  });
+  link.addEventListener('click', (e) => {
+    if (e.button !== 0) return;
+    // Modo edición: el clic edita el acceso en lugar de abrirlo.
+    if (editMode) {
+      e.preventDefault();
+      openItemDialog(item);
+      return;
+    }
+    // Con "abrir webapps en ventana" dejamos el clic nativo: Chrome usa la ventana de la app
+    // si esa app tiene activada la captura de enlaces.
+    if (state.settings.openAppsInWindow && /^https?:/i.test(item.url)) return;
+    // Si no, abrimos siempre una pestaña nueva con la API de pestañas (no la captura ninguna app).
+    e.preventDefault();
+    chrome.tabs.create({ url: item.url });
+  });
+
+  link.setAttribute('aria-label', item.title); // el nombre sigue disponible aunque el texto esté oculto
+
+  // En modo edición tampoco se abre con el clic central
+  link.addEventListener('auxclick', (e) => {
+    if (editMode) e.preventDefault();
+  });
+
+  const icon = el('span', { className: 'icon' });
+  fillIcon(icon, item);
+  link.append(icon, el('span', { className: 'label', textContent: item.title }));
+
+  const actions = el(
+    'div',
+    { className: 'actions' },
+    actionButton('✎', 'Editar', () => openItemDialog(item)),
+    actionButton('✕', 'Eliminar', () => deleteItem(item)),
+  );
+
+  tile.append(link, actions);
+  return tile;
+}
+
+function createEmptySlot(r, c) {
+  const slot = el('button', { type: 'button', className: 'slot', textContent: '+', title: 'Añadir acceso aquí' });
+  slot.setAttribute('aria-label', 'Añadir acceso en esta casilla');
+  slot.addEventListener('click', () => openItemDialog(null, { r, c }));
+  return slot;
+}
+
+function actionButton(glyph, label, onClick) {
+  const button = el('button', { type: 'button', className: 'act', textContent: glyph, title: label });
+  button.setAttribute('aria-label', label);
+  button.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onClick();
+  });
+  return button;
+}
+
+function faviconUrl(pageUrl) {
+  const url = new URL(chrome.runtime.getURL('/_favicon/'));
+  url.searchParams.set('pageUrl', pageUrl);
+  url.searchParams.set('size', '64');
+  return url.toString();
+}
+
+function colorFor(text) {
+  let hue = 0;
+  for (const ch of text) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
+  return `hsl(${hue} 55% 45%)`;
+}
+
+// Icono personalizado → favicon del sitio → letra inicial
+function fillIcon(box, item) {
+  const sources = [item.icon, faviconUrl(item.url)].filter(Boolean);
+  let index = 0;
+  const img = el('img', { alt: '', draggable: false });
+  img.addEventListener('error', () => {
+    index += 1;
+    if (index < sources.length) {
+      img.src = sources[index];
+      return;
+    }
+    box.classList.add('letter');
+    box.style.background = colorFor(item.title);
+    box.textContent = (item.title.trim()[0] || '?').toUpperCase();
+  });
+  img.src = sources[0];
+  box.append(img);
+}
+
+/* ------------------------------------------------------------------ */
+/* Añadir / editar / eliminar                                          */
+/* ------------------------------------------------------------------ */
+
+function normalizeUrl(raw) {
+  let value = raw.trim();
+  if (!value) return null;
+  if (!/^(https?|chrome):/i.test(value)) value = 'https://' + value;
+  try {
+    const url = new URL(value);
+    return ['http:', 'https:', 'chrome:'].includes(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function openItemDialog(item = null, cell = null) {
+  editingId = item ? item.id : null;
+  pendingCell = item ? null : cell;
+  $('#item-heading').textContent = item ? 'Editar acceso' : 'Añadir acceso';
+  fTitle.value = item ? item.title : '';
+  fUrl.value = item ? item.url : '';
+  fIcon.value = item ? item.icon || '' : '';
+  fUrl.setCustomValidity('');
+  dlgItem.showModal();
+  (item ? fTitle : fUrl).focus();
+}
+
+async function deleteItem(item) {
+  if (!confirm(`¿Eliminar «${item.title}»?`)) return;
+  state.items = state.items.filter((i) => i.id !== item.id);
+  render();
+  await saveItems();
+}
+
+function bindItemDialog() {
+  fUrl.addEventListener('input', () => fUrl.setCustomValidity(''));
+  $('#item-cancel').addEventListener('click', () => dlgItem.close());
+
+  $('#form-item').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const url = normalizeUrl(fUrl.value);
+    if (!url) {
+      fUrl.setCustomValidity('Introduce una URL válida (http, https o chrome).');
+      fUrl.reportValidity();
+      return;
+    }
+    const title = fTitle.value.trim() || new URL(url).hostname.replace(/^www\./, '') || url;
+    const icon = fIcon.value.trim();
+
+    if (editingId) {
+      const existing = state.items.find((i) => i.id === editingId);
+      if (existing) Object.assign(existing, { title, url, icon });
+    } else {
+      state.items.push({ id: crypto.randomUUID(), title, url, icon, ...(pendingCell || firstFreeCell()) });
+    }
+    render();
+    dlgItem.close();
+    await saveItems();
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Arrastrar y soltar en casillas (vacías = mover, ocupadas = intercambiar) */
+/* ------------------------------------------------------------------ */
+
+function bindGrid() {
+  let dragId = null;
+  let overCell = null;
+
+  const clearDrag = () => {
+    dragId = null;
+    overCell = null;
+    grid.classList.remove('drag-active');
+    grid.querySelectorAll('.over, .dragging').forEach((n) => n.classList.remove('over', 'dragging'));
+  };
+
+  grid.addEventListener('dragstart', (e) => {
+    const tile = e.target.closest('.tile');
+    if (!tile) return;
+    dragId = tile.dataset.id;
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', dragId);
+    requestAnimationFrame(() => {
+      tile.classList.add('dragging');
+      grid.classList.add('drag-active');
+    });
+  });
+
+  grid.addEventListener('dragover', (e) => {
+    if (!dragId) return;
+    const cell = e.target.closest('.cell');
+    if (!cell) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (cell !== overCell) {
+      overCell?.classList.remove('over');
+      cell.classList.add('over');
+      overCell = cell;
+    }
+  });
+
+  grid.addEventListener('drop', async (e) => {
+    if (!dragId) return;
+    e.preventDefault();
+    const cell = e.target.closest('.cell');
+    const moving = state.items.find((i) => i.id === dragId);
+    let changed = false;
+
+    if (cell && moving) {
+      const r = Number(cell.dataset.r);
+      const c = Number(cell.dataset.c);
+      if (moving.r !== r || moving.c !== c) {
+        const other = state.items.find((i) => i !== moving && i.r === r && i.c === c);
+        if (other) {
+          other.r = moving.r;
+          other.c = moving.c;
+        }
+        moving.r = r;
+        moving.c = c;
+        changed = true;
+      }
+    }
+    clearDrag();
+    if (changed) {
+      render();
+      await saveItems();
+    }
+  });
+
+  grid.addEventListener('dragend', clearDrag);
+}
+
+/* ------------------------------------------------------------------ */
+/* Exportar / importar configuración (JSON)                            */
+/* ------------------------------------------------------------------ */
+
+function exportConfig() {
+  const payload = {
+    format: EXPORT_FORMAT,
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    settings: state.settings, // incluye la imagen de fondo (URL o base64 si es un archivo local)
+    items: state.items, // accesos directos con su casilla (r = fila, c = columna)
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = el('a', { href: url, download: `custom-start-page-${new Date().toISOString().slice(0, 10)}.json` });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+const isImageSource = (v) => typeof v === 'string' && (/^data:image\//i.test(v) || /^https?:\/\//i.test(v));
+
+function clampNumber(value, min, max, fallback) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+function sanitizeSettings(raw) {
+  const s = { ...DEFAULT_SETTINGS };
+  if (typeof raw.alwaysNewTab === 'boolean') s.alwaysNewTab = raw.alwaysNewTab;
+  if (raw.theme === 'light' || raw.theme === 'dark') s.theme = raw.theme;
+  if (raw.bgType === 'color' || raw.bgType === 'image') s.bgType = raw.bgType;
+  if (typeof raw.bgColor === 'string' && /^#[0-9a-f]{6}$/i.test(raw.bgColor)) s.bgColor = raw.bgColor;
+  if (isImageSource(raw.bgImage)) s.bgImage = raw.bgImage;
+  s.bgDim = clampNumber(raw.bgDim, 0, 100, s.bgDim);
+  if (typeof raw.bgDimColor === 'string' && /^#[0-9a-f]{6}$/i.test(raw.bgDimColor)) s.bgDimColor = raw.bgDimColor;
+  if (typeof raw.focusSearch === 'boolean') s.focusSearch = raw.focusSearch;
+  if (typeof raw.showLabels === 'boolean') s.showLabels = raw.showLabels;
+  if (typeof raw.labelColor === 'string' && /^#[0-9a-f]{6}$/i.test(raw.labelColor)) s.labelColor = raw.labelColor;
+  s.gridCols = clampNumber(raw.gridCols, 3, MAX_COLS, s.gridCols);
+  s.gridRows = clampNumber(raw.gridRows, 1, 12, s.gridRows);
+  if (typeof raw.openAppsInWindow === 'boolean') s.openAppsInWindow = raw.openAppsInWindow;
+  return s;
+}
+
+function sanitizeItems(raw) {
+  const items = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue;
+    const url = typeof entry.url === 'string' ? normalizeUrl(entry.url) : null;
+    if (!url) continue;
+    const title =
+      (typeof entry.title === 'string' ? entry.title.trim().slice(0, 60) : '') ||
+      new URL(url).hostname.replace(/^www\./, '') ||
+      url;
+    const item = { id: crypto.randomUUID(), title, url, icon: isImageSource(entry.icon) ? entry.icon : '' };
+    if (Number.isInteger(entry.r) && Number.isInteger(entry.c) && entry.r >= 0 && entry.c >= 0 && entry.r < MAX_ROWS && entry.c < MAX_COLS) {
+      item.r = entry.r;
+      item.c = entry.c;
+    }
+    items.push(item);
+  }
+  return items;
+}
+
+async function importConfig(file) {
+  let data;
+  try {
+    data = JSON.parse(await file.text());
+  } catch {
+    alert('El archivo no es un JSON válido.');
+    return;
+  }
+  const hasItems = data && Array.isArray(data.items);
+  const hasSettings = data && typeof data.settings === 'object' && data.settings !== null;
+  if (!hasItems && !hasSettings) {
+    alert('El archivo no parece una configuración de esta extensión.');
+    return;
+  }
+
+  const items = hasItems ? sanitizeItems(data.items) : null;
+  const settings = hasSettings ? sanitizeSettings(data.settings) : null;
+  const summary = [items ? `${items.length} accesos directos` : null, settings ? 'los ajustes' : null].filter(Boolean).join(' y ');
+  if (!confirm(`Se reemplazará la configuración actual por ${summary} del archivo. ¿Continuar?`)) return;
+
+  if (settings) state.settings = settings;
+  if (items) state.items = items;
+  normalizePositions();
+  applyTheme();
+  applyBackground();
+  applyLabels();
+  render();
+  syncSettingsUI();
+  await Promise.all([saveItems(), saveSettings()]);
+}
+
+/* ------------------------------------------------------------------ */
+/* Ajustes                                                             */
+/* ------------------------------------------------------------------ */
+
+function syncSettingsUI() {
+  const s = state.settings;
+  $('#s-always').checked = s.alwaysNewTab;
+  $('#s-focus').checked = s.focusSearch;
+  document.querySelector(`input[name="theme"][value="${s.theme}"]`).checked = true;
+  document.querySelector(`input[name="bgType"][value="${s.bgType}"]`).checked = true;
+  $('#s-color').value = s.bgColor;
+  $('#s-dim').value = s.bgDim;
+  $('#s-dim-color').value = s.bgDimColor;
+  $('#s-labels').checked = s.showLabels;
+  $('#s-label-color').value = s.labelColor;
+  $('#s-label-color').disabled = !s.showLabels;
+  $('#s-imgurl').value = s.bgImage && !s.bgImage.startsWith('data:') ? s.bgImage : '';
+  $('#grp-image').hidden = s.bgType !== 'image';
+  $('#s-cols').value = s.gridCols;
+  $('#s-rows').value = s.gridRows;
+  $('#s-appwin').checked = s.openAppsInWindow;
+}
+
+function bindGridSizeInput(selector, key, min, max) {
+  $(selector).addEventListener('change', async (e) => {
+    const value = parseInt(e.target.value, 10);
+    state.settings[key] = Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : DEFAULT_SETTINGS[key];
+    e.target.value = String(state.settings[key]);
+    render();
+    await saveSettings();
+  });
+}
+
+function bindSettings() {
+  $('#btn-settings').addEventListener('click', () => {
+    syncSettingsUI();
+    dlgSettings.showModal();
+  });
+  $('#s-close').addEventListener('click', () => dlgSettings.close());
+
+  $('#s-always').addEventListener('change', (e) => {
+    state.settings.alwaysNewTab = e.target.checked;
+    saveSettings();
+  });
+
+  $('#s-focus').addEventListener('change', (e) => {
+    state.settings.focusSearch = e.target.checked;
+    saveSettings();
+  });
+
+  document.querySelectorAll('input[name="theme"]').forEach((radio) =>
+    radio.addEventListener('change', () => {
+      if (!radio.checked) return;
+      state.settings.theme = radio.value;
+      applyTheme();
+      saveSettings();
+    }),
+  );
+
+  document.querySelectorAll('input[name="bgType"]').forEach((radio) =>
+    radio.addEventListener('change', () => {
+      if (!radio.checked) return;
+      state.settings.bgType = radio.value;
+      syncSettingsUI();
+      applyBackground();
+      saveSettings();
+    }),
+  );
+
+  $('#s-color').addEventListener('input', (e) => {
+    state.settings.bgColor = e.target.value;
+    applyBackground();
+  });
+  $('#s-color').addEventListener('change', () => saveSettings());
+
+  $('#s-dim').addEventListener('input', (e) => {
+    state.settings.bgDim = Number(e.target.value);
+    applyBackground();
+  });
+  $('#s-dim').addEventListener('change', () => saveSettings());
+
+  $('#s-dim-color').addEventListener('input', (e) => {
+    state.settings.bgDimColor = e.target.value;
+    applyBackground();
+  });
+  $('#s-dim-color').addEventListener('change', () => saveSettings());
+
+  $('#s-labels').addEventListener('change', (e) => {
+    state.settings.showLabels = e.target.checked;
+    $('#s-label-color').disabled = !e.target.checked;
+    applyLabels();
+    saveSettings();
+  });
+  $('#s-label-color').addEventListener('input', (e) => {
+    state.settings.labelColor = e.target.value;
+    applyLabels();
+  });
+  $('#s-label-color').addEventListener('change', () => saveSettings());
+
+  $('#s-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      state.settings.bgImage = await imageFileToDataUrl(file);
+      state.settings.bgType = 'image';
+      applyBackground();
+      syncSettingsUI();
+      await saveSettings();
+    } catch {
+      alert('No se ha podido cargar esa imagen.');
+    }
+  });
+
+  $('#s-imgurl').addEventListener('change', async (e) => {
+    const value = e.target.value.trim();
+    if (!value) return;
+    state.settings.bgImage = value;
+    state.settings.bgType = 'image';
+    applyBackground();
+    syncSettingsUI();
+    await saveSettings();
+  });
+
+  $('#s-clear').addEventListener('click', async () => {
+    state.settings.bgImage = '';
+    state.settings.bgType = 'color';
+    applyBackground();
+    syncSettingsUI();
+    await saveSettings();
+  });
+
+  bindGridSizeInput('#s-cols', 'gridCols', 3, MAX_COLS);
+  bindGridSizeInput('#s-rows', 'gridRows', 1, 12);
+
+  $('#s-appwin').addEventListener('change', (e) => {
+    state.settings.openAppsInWindow = e.target.checked;
+    saveSettings();
+  });
+
+  $('#s-export').addEventListener('click', exportConfig);
+  $('#s-import-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (file) await importConfig(file);
+  });
+}
+
+/* ------------------------------------------------------------------ */
+
+function bindUI() {
+  // Buscador: usa el motor de búsqueda predeterminado del navegador
+  $('#search-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = $('#q').value.trim();
+    if (text) chrome.search.query({ text, disposition: 'CURRENT_TAB' });
+  });
+
+  // Botón flotante: alterna entre acceso/ordenación y edición
+  $('#btn-edit').addEventListener('click', () => setEditMode(!editMode));
+
+  // Al volver a la pestaña, el cursor vuelve al buscador si no hay nada enfocado
+  window.addEventListener('focus', () => {
+    if (document.activeElement === document.body) focusSearch();
+  });
+
+  bindGrid();
+  bindItemDialog();
+  bindSettings();
+}

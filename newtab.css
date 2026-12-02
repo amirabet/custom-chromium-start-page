@@ -1,0 +1,313 @@
+*, *::before, *::after { box-sizing: border-box; }
+
+/* ---------- Temas: superficies de la interfaz (buscador, cajas de iconos, botón de ajustes, modal) ---------- */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: rgba(255, 255, 255, .16);
+  --surface-focus: rgba(255, 255, 255, .26);
+  --surface-line: rgba(255, 255, 255, .25);
+  --surface-line-focus: rgba(255, 255, 255, .55);
+  --surface-shadow: 0 4px 14px rgba(0, 0, 0, .25);
+  --ui-ink: #fff;
+  --ui-muted: rgba(255, 255, 255, .7);
+  --ui-hover: rgba(255, 255, 255, .18);
+
+  --modal-bg: #1e293b;
+  --modal-ink: #f1f5f9;
+  --modal-soft: #cbd5e1;
+  --modal-muted: #94a3b8;
+  --modal-line: #334155;
+  --modal-field: #0f172a;
+  --modal-btn: #334155;
+  --modal-btn-line: #475569;
+  --modal-btn-hover: #475569;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --surface: rgba(255, 255, 255, .78);
+  --surface-focus: #fff;
+  --surface-line: rgba(0, 0, 0, .12);
+  --surface-line-focus: rgba(0, 0, 0, .35);
+  --surface-shadow: 0 2px 10px rgba(0, 0, 0, .18);
+  --ui-ink: #111827;
+  --ui-muted: rgba(17, 24, 39, .55);
+  --ui-hover: rgba(0, 0, 0, .08);
+
+  --modal-bg: #fff;
+  --modal-ink: #0f172a;
+  --modal-soft: #334155;
+  --modal-muted: #64748b;
+  --modal-line: #e2e8f0;
+  --modal-field: #f8fafc;
+  --modal-btn: #e2e8f0;
+  --modal-btn-line: #cbd5e1;
+  --modal-btn-hover: #cbd5e1;
+}
+
+html { background: #1f2937; overflow-x: hidden; }
+
+/* Texto que va directamente sobre el fondo (etiquetas, casillas): depende del fondo, no del tema */
+body {
+  --bg-ink: #fff;
+  --bg-hover: rgba(255, 255, 255, .12);
+  --bg-line-soft: rgba(255, 255, 255, .25);
+  --bg-line: rgba(255, 255, 255, .4);
+  --bg-line-strong: rgba(255, 255, 255, .75);
+  --bg-over: rgba(255, 255, 255, .2);
+  --bg-cell: rgba(255, 255, 255, .07);
+
+  margin: 0;
+  min-height: 100vh;
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--bg-ink);
+}
+body.bg-light {
+  --bg-ink: #111827;
+  --bg-hover: rgba(0, 0, 0, .06);
+  --bg-line-soft: rgba(0, 0, 0, .2);
+  --bg-line: rgba(0, 0, 0, .35);
+  --bg-line-strong: rgba(0, 0, 0, .5);
+  --bg-over: rgba(0, 0, 0, .1);
+  --bg-cell: rgba(0, 0, 0, .05);
+}
+body.loading { visibility: hidden; }
+
+/* ---------- Fondo ---------- */
+#bg, #bg-dim { position: fixed; inset: 0; pointer-events: none; }
+#bg {
+  z-index: -2;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+#bg-dim { z-index: -1; background: #000; opacity: 0; }
+
+/* ---------- Layout ---------- */
+main {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 36px;
+  padding: clamp(24px, 11vh, 120px) 24px 24px;
+}
+
+/* ---------- Buscador ---------- */
+.search { position: relative; width: min(640px, 100%); color: var(--ui-ink); }
+.search button {
+  position: absolute; left: 6px; top: 50%;
+  transform: translateY(-50%);
+  z-index: 1; /* por encima del campo (que tiene backdrop-filter) */
+  width: 40px; height: 40px;
+  display: grid; place-items: center;
+  padding: 0; border: 0; border-radius: 50%;
+  background: none; color: inherit;
+  opacity: .85; cursor: pointer;
+}
+.search button:hover, .search button:focus-visible { opacity: 1; background: var(--ui-hover); }
+.search input {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 52px;
+  padding: 0 20px 0 52px;
+  border: 1px solid var(--surface-line);
+  border-radius: 999px;
+  background: var(--surface);
+  backdrop-filter: blur(12px);
+  color: inherit;
+  font: inherit; font-size: 17px;
+  outline: none;
+  transition: background .15s, border-color .15s, box-shadow .15s;
+}
+.search input::placeholder { color: var(--ui-muted); }
+.search input:focus {
+  background: var(--surface-focus);
+  border-color: var(--surface-line-focus);
+  box-shadow: 0 0 0 4px var(--ui-hover);
+}
+
+/* ---------- Cuadrícula por casillas ---------- */
+.grid {
+  --cols: 8;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 96px);
+  gap: 8px 12px;
+  padding: 4px;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.cell { width: 96px; height: 108px; border-radius: 14px; }
+/* Modo edición: se ve la cuadrícula completa */
+body.editing .cell {
+  background: var(--bg-cell);
+  outline: 1px dashed var(--bg-line-soft);
+  outline-offset: -1px;
+}
+.grid.drag-active .cell { outline: 1px dashed var(--bg-line-soft); outline-offset: -1px; }
+.grid.drag-active .cell.over {
+  background: var(--bg-over);
+  outline: 2px dashed var(--bg-line-strong);
+  outline-offset: -2px;
+}
+
+/* Casilla vacía con «+»: solo existe en modo edición */
+.slot {
+  display: none;
+  width: 100%; height: 100%;
+  place-items: center;
+  padding: 0; border: 0; border-radius: 14px;
+  background: none; color: inherit;
+  font: inherit; font-size: 28px; font-weight: 300;
+  opacity: .5; cursor: pointer;
+  transition: opacity .12s, background .12s;
+}
+body.editing .slot { display: grid; }
+.slot:hover, .slot:focus-visible {
+  opacity: 1;
+  background: var(--bg-hover);
+  outline: 2px dashed var(--bg-line);
+  outline-offset: -2px;
+}
+
+.tile { position: relative; width: 100%; height: 100%; }
+.tile.dragging { opacity: .35; }
+
+.link {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  width: 100%;
+  padding: 8px 0;
+  border: 0; border-radius: 14px;
+  background: none;
+  color: inherit; font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.link:hover { background: var(--bg-hover); }
+.link:focus-visible, .act:focus-visible {
+  outline: 2px solid #93c5fd; outline-offset: 2px;
+}
+
+.icon {
+  width: 64px; height: 64px;
+  display: grid; place-items: center;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--surface);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--surface-shadow);
+  color: var(--ui-ink);
+}
+.icon img { width: 40px; height: 40px; object-fit: contain; }
+.icon.letter { font-size: 28px; font-weight: 600; color: #fff; }
+
+.label {
+  width: 100%;
+  padding: 0 4px;
+  text-align: center;
+  font-size: 13px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--label-color, #fff);
+  text-shadow: var(--label-shadow, 0 1px 3px rgba(0, 0, 0, .6));
+}
+/* Sin nombres: solo el icono, y la cuadrícula se compacta */
+.grid.no-labels .label { display: none; }
+.grid.no-labels .cell { height: 80px; }
+
+/* Botones editar / eliminar: solo en modo edición, al pasar el ratón */
+.actions {
+  position: absolute; top: 2px; right: 0;
+  display: none; gap: 4px;
+  opacity: 0;
+  transition: opacity .12s;
+}
+body.editing .actions { display: flex; }
+.tile:hover .actions, .tile:focus-within .actions { opacity: 1; }
+.act {
+  width: 22px; height: 22px;
+  display: grid; place-items: center;
+  padding: 0; border: 0; border-radius: 50%;
+  background: rgba(0, 0, 0, .65);
+  color: #fff; font-size: 12px; line-height: 1;
+  cursor: pointer;
+}
+.act:hover { background: #000; }
+
+/* Grupo flotante: modo edición + ajustes */
+.dock {
+  position: fixed; right: 20px; bottom: 20px;
+  display: flex; gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--surface-line); border-radius: 999px;
+  background: var(--surface);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--surface-shadow);
+  color: var(--ui-ink);
+}
+.dock button {
+  width: 40px; height: 40px;
+  display: grid; place-items: center;
+  padding: 0; border: 0; border-radius: 50%;
+  background: none; color: inherit;
+  opacity: .75; cursor: pointer;
+  transition: opacity .15s, background .15s;
+}
+.dock button:hover, .dock button:focus-visible { opacity: 1; background: var(--ui-hover); }
+.dock button[aria-pressed="true"] { background: #2563eb; color: #fff; opacity: 1; }
+.dock button[aria-pressed="true"]:hover { background: #1d4ed8; }
+
+/* ---------- Diálogos ---------- */
+dialog {
+  width: min(460px, 92vw);
+  max-height: 90vh; overflow: auto;
+  padding: 24px;
+  border: 0; border-radius: 18px;
+  background: var(--modal-bg); color: var(--modal-ink);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
+}
+dialog::backdrop { background: rgba(0, 0, 0, .5); }
+dialog h2 { margin: 0 0 16px; font-size: 18px; }
+dialog h3 {
+  margin: 22px 0 10px;
+  font-size: 12px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .06em;
+  color: var(--modal-muted);
+}
+dialog section + section { border-top: 1px solid var(--modal-line); margin-top: 18px; }
+
+.field { display: grid; gap: 6px; margin-bottom: 14px; }
+.field > span { font-size: 13px; color: var(--modal-soft); }
+dialog input[type="text"], dialog input[type="number"] {
+  width: 100%; height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--modal-line); border-radius: 10px;
+  background: var(--modal-field); color: inherit; font: inherit;
+}
+dialog input[type="text"]:focus, dialog input[type="number"]:focus { outline: 2px solid #60a5fa; outline-offset: 1px; }
+dialog input[type="color"] {
+  width: 48px; height: 36px; padding: 0;
+  border: 1px solid var(--modal-line); border-radius: 8px;
+  background: none; cursor: pointer;
+}
+dialog input[type="range"] { width: 100%; }
+
+.row { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.row-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.seg { display: flex; gap: 20px; margin-bottom: 12px; }
+.hint { margin: 6px 0 10px; font-size: 12px; color: var(--modal-muted); }
+
+.btn {
+  display: inline-flex; align-items: center;
+  height: 38px; padding: 0 16px;
+  border: 1px solid var(--modal-btn-line); border-radius: 10px;
+  background: var(--modal-btn); color: inherit;
+  font: inherit; cursor: pointer;
+}
+.btn:hover { background: var(--modal-btn-hover); }
+.btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+.btn.primary:hover { background: #1d4ed8; }
+
+.dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }

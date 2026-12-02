@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nueva pestaña</title>
+  <link rel="icon" type="image/png" sizes="16x16" href="icon16.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="icon48.png">
+  <link rel="stylesheet" href="newtab.css">
+</head>
+<body class="loading">
+  <div id="bg"></div>
+  <div id="bg-dim"></div>
+
+  <main>
+    <form id="search-form" class="search" role="search">
+      <button type="submit" title="Buscar" aria-label="Buscar">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M21 21l-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z"/>
+        </svg>
+      </button>
+      <input id="q" type="search" placeholder="Buscar en la web" aria-label="Buscar" autocomplete="off" autofocus>
+    </form>
+
+    <section id="grid" class="grid" aria-label="Accesos directos"></section>
+  </main>
+
+  <!-- Grupo flotante: modo edición + ajustes -->
+  <div class="dock" role="toolbar" aria-label="Controles de la página">
+    <button id="btn-edit" type="button" title="Modo edición" aria-label="Modo edición" aria-pressed="false">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4"/>
+      </svg>
+    </button>
+    <button id="btn-settings" type="button" title="Ajustes" aria-label="Ajustes">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/>
+          <circle cx="15" cy="6" r="2"/>
+          <circle cx="9" cy="12" r="2"/>
+          <circle cx="17" cy="18" r="2"/>
+        </g>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Añadir / editar acceso directo -->
+  <dialog id="dlg-item">
+    <form id="form-item">
+      <h2 id="item-heading">Añadir acceso</h2>
+      <label class="field">
+        <span>Nombre</span>
+        <input id="f-title" type="text" maxlength="60" placeholder="Gmail" autocomplete="off">
+      </label>
+      <label class="field">
+        <span>URL</span>
+        <input id="f-url" type="text" inputmode="url" placeholder="https://mail.google.com" autocomplete="off" required>
+      </label>
+      <label class="field">
+        <span>URL del icono (opcional)</span>
+        <input id="f-icon" type="text" placeholder="Vacío = icono del propio sitio" autocomplete="off">
+      </label>
+      <div class="dialog-actions">
+        <button type="button" class="btn" id="item-cancel">Cancelar</button>
+        <button type="submit" class="btn primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Ajustes -->
+  <dialog id="dlg-settings">
+    <h2>Ajustes</h2>
+
+    <section>
+      <label class="row">
+        <input type="checkbox" id="s-always">
+        <span>Usar como página de nueva pestaña</span>
+      </label>
+      <p class="hint">Si lo desactivas, las pestañas nuevas vuelven a la página normal de Chrome. Podrás abrir esta página pulsando el icono de la extensión.</p>
+
+      <label class="row" style="margin-top: 14px">
+        <input type="checkbox" id="s-focus">
+        <span>Enfocar el buscador al abrir la pestaña</span>
+      </label>
+      <p class="hint">Chrome y Edge dejan el cursor en la barra de direcciones al abrir una pestaña nueva. Para evitarlo, esta página se recarga una vez al abrirse, y la barra de direcciones muestra la dirección de la extensión en lugar de quedar vacía.</p>
+    </section>
+
+    <section>
+      <h3>Tema</h3>
+      <div class="seg">
+        <label class="row"><input type="radio" name="theme" value="dark"> <span>Oscuro</span></label>
+        <label class="row"><input type="radio" name="theme" value="light"> <span>Claro</span></label>
+      </div>
+      <p class="hint">Afecta al buscador, las cajas de los iconos, el botón de ajustes y esta ventana.</p>
+    </section>
+
+    <section>
+      <h3>Fondo</h3>
+      <div class="seg">
+        <label class="row"><input type="radio" name="bgType" value="color"> <span>Color</span></label>
+        <label class="row"><input type="radio" name="bgType" value="image"> <span>Imagen</span></label>
+      </div>
+
+      <div class="row" style="margin-bottom: 12px">
+        <input type="color" id="s-color" aria-label="Color de fondo">
+        <span class="hint" style="margin:0">Color de fondo</span>
+      </div>
+
+      <div id="grp-image">
+        <div class="row" style="margin-bottom: 10px">
+          <label class="btn">Subir imagen…<input type="file" id="s-file" accept="image/*" hidden></label>
+          <button type="button" class="btn" id="s-clear">Quitar imagen</button>
+        </div>
+        <label class="field">
+          <span>…o pega la URL de una imagen</span>
+          <input id="s-imgurl" type="text" placeholder="https://…" autocomplete="off">
+        </label>
+        <div class="row" style="margin-bottom: 12px">
+          <input type="color" id="s-dim-color" aria-label="Color de la capa sobre la imagen">
+          <span class="hint" style="margin:0">Color de la capa sobre la imagen</span>
+        </div>
+        <label class="field">
+          <span>Intensidad de la capa</span>
+          <input id="s-dim" type="range" min="0" max="100" step="5">
+        </label>
+      </div>
+    </section>
+
+    <section>
+      <h3>Cuadrícula</h3>
+      <div class="row-fields">
+        <label class="field">
+          <span>Columnas</span>
+          <input id="s-cols" type="number" min="3" max="14">
+        </label>
+        <label class="field">
+          <span>Filas mínimas</span>
+          <input id="s-rows" type="number" min="1" max="12">
+        </label>
+      </div>
+      <p class="hint">Arrastra los iconos a cualquier casilla y deja huecos para separar grupos. Siempre queda una fila libre bajo el último icono, y las columnas no bajan de la que ocupe tu icono más a la derecha.</p>
+    </section>
+
+    <section>
+      <h3>Texto de los iconos</h3>
+      <label class="row">
+        <input type="checkbox" id="s-labels">
+        <span>Mostrar el nombre bajo los iconos</span>
+      </label>
+      <div class="row" style="margin-top: 12px; cursor: default">
+        <input type="color" id="s-label-color" aria-label="Color del texto de los iconos">
+        <span class="hint" style="margin:0">Color del texto (blanco por defecto)</span>
+      </div>
+      <p class="hint">Sin nombres, la cuadrícula se compacta. Si usas un fondo claro, elige un color de texto oscuro.</p>
+    </section>
+
+    <section>
+      <h3>Apps y webapps</h3>
+      <label class="row">
+        <input type="checkbox" id="s-appwin">
+        <span>Abrir las webapps instaladas en su ventana de app</span>
+      </label>
+      <p class="hint">Desmarcado: los accesos se abren siempre en una pestaña nueva. Marcado: se abren como un enlace normal y Chrome usa la ventana de la app si esa app tiene activada la captura de enlaces.</p>
+    </section>
+
+    <section>
+      <h3>Copia de seguridad</h3>
+      <div class="row" style="cursor: default">
+        <button type="button" class="btn" id="s-export">Exportar JSON</button>
+        <label class="btn">Importar JSON…<input type="file" id="s-import-file" accept="application/json,.json" hidden></label>
+      </div>
+      <p class="hint">El archivo incluye los ajustes, los accesos directos con su posición y la imagen de fondo (si es un archivo local, se guarda dentro del JSON en base64). Al importar se reemplaza la configuración actual.</p>
+    </section>
+
+    <div class="dialog-actions">
+      <button type="button" class="btn primary" id="s-close">Cerrar</button>
+    </div>
+  </dialog>
+
+  <script src="newtab.js"></script>
+</body>
+</html>
