@@ -14,6 +14,8 @@
   "url": "URL",
   "iconUrl": "URL del icono (opcional)",
   "iconPlaceholder": "Vacío = icono del propio sitio",
+  "uploadIcon": "O subir icono",
+  "removeIcon": "Quitar icono",
   "cancel": "Cancelar",
   "save": "Guardar",
   "alwaysNewTab": "Usar como página de nueva pestaña",
