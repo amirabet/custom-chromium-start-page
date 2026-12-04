@@ -14,6 +14,8 @@
   "url": "URL",
   "iconUrl": "URL de la icona (opcional)",
   "iconPlaceholder": "Buit = icona del lloc web",
+  "uploadIcon": "O puja una icona",
+  "removeIcon": "Suprimeix la icona",
   "cancel": "Cancel·la",
   "save": "Desa",
   "alwaysNewTab": "Utilitza com a pàgina de pestanya nova",

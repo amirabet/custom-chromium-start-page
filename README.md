@@ -22,8 +22,9 @@ CHANGELOG.md      Version history
 LICENSE           MIT license
 ```
 
-Permissions: `storage` and `unlimitedStorage` for data and the background image, `search` for the
-default search engine, and `favicon` for site icons. The extension has no website access permissions or remote code.
+Permissions: `storage` for settings and shortcut metadata, `search` for the default search engine, and
+`favicon` for site icons. Uploaded background images and shortcut icons are stored locally in IndexedDB.
+The extension has no website access permissions or remote code.
 
 ## Load the extension for testing
 
@@ -63,6 +64,10 @@ The same ZIP can be uploaded to an extension store: `manifest.json` must be in t
   - export and import configuration, shortcuts, and positions as JSON (local images are encoded in Base64).
 - **Open the page when “Use as new-tab page” is disabled:** select the extension icon in the browser toolbar.
 - **Enable lock mode** with the lock button to hide editing and settings controls and prevent shortcut movement.
+
+- Uploaded background images and shortcut icons are stored in IndexedDB and included in compatible JSON backups.
+  Background uploads are limited to 20 MB before resizing, and shortcut icons to 2 MB before resizing.
+  Remote image/icon URLs remain references to their external URLs.
 
 ## Support
 

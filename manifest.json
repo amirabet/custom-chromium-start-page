@@ -12,7 +12,7 @@
   "chrome_url_overrides": {
     "newtab": "newtab.html"
   },
-  "permissions": ["storage", "unlimitedStorage", "search", "favicon"],
+  "permissions": ["storage", "search", "favicon"],
   "background": {
     "service_worker": "background.js"
   },

@@ -22,8 +22,9 @@ CHANGELOG.md      Histórico de cambios por versión
 LICENSE           Licencia MIT del proyecto
 ```
 
-Permisos: `storage` y `unlimitedStorage` (datos e imagen de fondo), `search` (motor de búsqueda
-predeterminado) y `favicon` (iconos de los sitios). No hay permisos de acceso a sitios web ni código remoto.
+Permisos: `storage` para ajustes y metadatos de accesos, `search` (motor de búsqueda predeterminado) y
+`favicon` (iconos de los sitios). Las imágenes de fondo y los iconos personalizados subidos se guardan
+localmente en IndexedDB. No hay permisos de acceso a sitios web ni código remoto.
 
 ## Probar la extensión de forma independiente
 
@@ -63,6 +64,10 @@ El mismo zip sirve para subirlo a una tienda de extensiones: `manifest.json` est
   - exportar e importar la configuración, los accesos y su posición en JSON (la imagen local va en base64).
 - **Abrir la página con «nueva pestaña» desactivada:** pulsa el icono de la extensión en la barra del navegador.
 - **Activar el bloqueo** desde el botón del candado para ocultar edición y ajustes e impedir mover los iconos;
+
+- Las imágenes de fondo y los iconos personalizados subidos se guardan en IndexedDB y se incluyen en las copias
+  JSON compatibles. Las imágenes de fondo tienen un límite de 20 MB antes de redimensionarse y los iconos de 2 MB.
+  Las URLs remotas de imágenes e iconos siguen siendo referencias a recursos externos.
 
 ## Apoya el proyecto
 
