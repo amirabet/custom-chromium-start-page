@@ -639,9 +639,11 @@ function bindGridSizeInput(selector, key, min, max) {
 function bindSettings() {
   $('#btn-settings').addEventListener('click', () => {
     syncSettingsUI();
+    $('#btn-settings').setAttribute('aria-pressed', 'true');
     dlgSettings.showModal();
   });
   $('#s-close').addEventListener('click', () => dlgSettings.close());
+  dlgSettings.addEventListener('close', () => $('#btn-settings').setAttribute('aria-pressed', 'false'));
 
   $('#s-always').addEventListener('change', (e) => {
     state.settings.alwaysNewTab = e.target.checked;

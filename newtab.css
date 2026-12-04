@@ -330,3 +330,4 @@ dialog input[type="range"] { width: 100%; }
 body.locked #btn-edit,
 body.locked #btn-settings { display: none; }
 body.locked #btn-lock { background: var(--accent); color: var(--white); opacity: 1; }
+dialog#dlg-settings { width: min(680px, 92vw); }
