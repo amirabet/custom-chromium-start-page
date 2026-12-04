@@ -14,12 +14,18 @@ const DEFAULT_SETTINGS = {
   bgImage: '', // URL o data URL (base64) si es un archivo local
   bgDim: 30, // intensidad de la capa de color sobre la imagen (0–100)
   bgDimColor: '#000000', // color de esa capa
-  focusSearch: true, // mover el foco de la barra de direcciones al buscador
+  focusSearch: false, // mover el foco de la barra de direcciones al buscador
   gridCols: 8,
   gridRows: 4,
   openAppsInWindow: false,
-  showLabels: true, // mostrar el nombre bajo cada icono
-  labelColor: '#ffffff', // color de ese texto (blanco por defecto)
+  openLinksInNewTab: false, // abrir los accesos en una pestaña nueva o en la misma
+  lockMode: false, // bloquea edición, ajustes y desplazamiento de iconos
+  showLabels: true,
+  labelColor: '#ffffff',
+  labelShadowEnabled: false,
+  labelShadowColor: '#000000',
+  accentColor: '',
+  language: 'en',
 };
 
 const DEFAULT_ITEMS = [
@@ -83,9 +89,13 @@ async function init() {
   // Los iconos sin casilla (versiones anteriores) se colocan en orden.
   if (normalizePositions()) await saveItems();
 
+  await discoverLocales();
+  await loadLocale(state.settings.language);
+
   applyTheme();
   applyBackground();
   applyLabels();
+  setLockMode(state.settings.lockMode, false);
   render();
   bindUI();
   document.body.classList.remove('loading');
@@ -115,8 +125,32 @@ async function redirectToChromeNtp() {
 /* Tema y fondo                                                        */
 /* ------------------------------------------------------------------ */
 
+function hexRgb(hex) {
+  const value = parseInt(hex.slice(1), 16);
+  return { r: (value >> 16) & 255, g: (value >> 8) & 255, b: value & 255 };
+}
+
 function applyTheme() {
   document.documentElement.dataset.theme = state.settings.theme === 'light' ? 'light' : 'dark';
+  const accent = state.settings.accentColor;
+  if (/^#[0-9a-f]{6}$/i.test(accent || '')) {
+    const { r, g, b } = hexRgb(accent);
+    document.documentElement.style.setProperty('--accent', `rgba(${r}, ${g}, ${b}, .72)`);
+    document.documentElement.style.setProperty('--accent-hover', `rgba(${r}, ${g}, ${b}, .88)`);
+    document.documentElement.style.setProperty('--surface', `rgba(${r}, ${g}, ${b}, .18)`);
+    document.documentElement.style.setProperty('--surface-focus', `rgba(${r}, ${g}, ${b}, .30)`);
+    document.documentElement.style.setProperty('--surface-line', `rgba(${r}, ${g}, ${b}, .32)`);
+    document.documentElement.style.setProperty('--surface-line-focus', `rgba(${r}, ${g}, ${b}, .72)`);
+    document.documentElement.style.setProperty('--ui-hover', `rgba(${r}, ${g}, ${b}, .24)`);
+    document.documentElement.style.setProperty('--surface-shadow', `0 8px 28px rgba(${r}, ${g}, ${b}, .22), 0 0 18px rgba(${r}, ${g}, ${b}, .12)`);
+    document.documentElement.style.setProperty('--accent-glow', `rgba(${r}, ${g}, ${b}, .24)`);
+    document.documentElement.style.setProperty('--accent-shadow', `0 0 22px rgba(${r}, ${g}, ${b}, .42), 0 6px 20px rgba(${r}, ${g}, ${b}, .18)`);
+  } else {
+    for (const property of [
+      '--accent', '--accent-hover', '--surface', '--surface-focus', '--surface-line',
+      '--surface-line-focus', '--ui-hover', '--surface-shadow',
+    ]) document.documentElement.style.removeProperty(property);
+  }
 }
 
 function applyBackground() {
@@ -135,16 +169,21 @@ function applyBackground() {
   document.body.classList.toggle('bg-light', lightBackground);
 }
 
-// Texto bajo los iconos: mostrar/ocultar y color (blanco por defecto)
+// Texto bajo los iconos: mostrar/ocultar, color y sombra
 function applyLabels() {
-  const { showLabels, labelColor } = state.settings;
+  const { showLabels, labelColor, labelShadowEnabled, labelShadowColor } = state.settings;
   grid.classList.toggle('no-labels', !showLabels);
   document.body.style.setProperty('--label-color', labelColor);
-  // Sombra suave solo si el texto es claro, para que se lea sobre fondos variados
-  document.body.style.setProperty('--label-shadow', luminance(labelColor) > 0.6 ? '0 1px 3px rgba(0, 0, 0, .6)' : 'none');
+  document.body.style.setProperty(
+    '--label-shadow',
+    showLabels && labelShadowEnabled
+      ? `0 1px 3px ${labelShadowColor}`
+      : 'none',
+  );
 }
 
 function luminance(hex) {
+  if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) return 0;
   const n = parseInt(hex.slice(1), 16);
   const r = (n >> 16) & 255;
   const g = (n >> 8) & 255;
@@ -167,11 +206,28 @@ async function imageFileToDataUrl(file) {
 /* Modos: acceso y ordenación / edición                                */
 /* ------------------------------------------------------------------ */
 
+function setLockMode(on, save = true) {
+  state.settings.lockMode = on;
+  if (on && editMode) setEditMode(false);
+
+  document.body.classList.toggle('locked', on);
+  const button = $('#btn-lock');
+  const lockLabel = on ? t('deactivateLock') : t('activateLock');
+  button.setAttribute('aria-label', lockLabel);
+  button.title = lockLabel;
+
+  for (const tile of grid.querySelectorAll('.tile')) tile.draggable = !on;
+  if (dlgSettings.open) dlgSettings.close();
+  if (on) dlgItem.close();
+
+  if (save) saveSettings();
+}
+
 function setEditMode(on) {
   editMode = on;
   document.body.classList.toggle('editing', on);
   const button = $('#btn-edit');
-  const label = on ? 'Salir del modo edición' : 'Modo edición';
+  const label = on ? t('exitEditMode') : t('editMode');
   button.setAttribute('aria-pressed', String(on));
   button.setAttribute('aria-label', label);
   button.title = label;
@@ -243,7 +299,7 @@ function render() {
 }
 
 function createTile(item) {
-  const tile = el('div', { className: 'tile', draggable: true });
+  const tile = el('div', { className: 'tile', draggable: !state.settings.lockMode });
   tile.dataset.id = item.id;
 
   const link = el('a', {
@@ -265,9 +321,11 @@ function createTile(item) {
     // Con "abrir webapps en ventana" dejamos el clic nativo: Chrome usa la ventana de la app
     // si esa app tiene activada la captura de enlaces.
     if (state.settings.openAppsInWindow && /^https?:/i.test(item.url)) return;
-    // Si no, abrimos siempre una pestaña nueva con la API de pestañas (no la captura ninguna app).
-    e.preventDefault();
-    chrome.tabs.create({ url: item.url });
+    // La apertura en pestaña nueva es configurable; por defecto conserva el comportamiento actual.
+    if (state.settings.openLinksInNewTab) {
+      e.preventDefault();
+      chrome.tabs.create({ url: item.url });
+    }
   });
 
   link.setAttribute('aria-label', item.title); // el nombre sigue disponible aunque el texto esté oculto
@@ -284,8 +342,8 @@ function createTile(item) {
   const actions = el(
     'div',
     { className: 'actions' },
-    actionButton('✎', 'Editar', () => openItemDialog(item)),
-    actionButton('✕', 'Eliminar', () => deleteItem(item)),
+    actionButton('✎', t('itemHeadingEdit'), () => openItemDialog(item)),
+    actionButton('✕', t('delete'), () => deleteItem(item)),
   );
 
   tile.append(link, actions);
@@ -371,7 +429,7 @@ function openItemDialog(item = null, cell = null) {
 }
 
 async function deleteItem(item) {
-  if (!confirm(`¿Eliminar «${item.title}»?`)) return;
+  if (!confirm(t('deleteItem', { title: item.title }))) return;
   state.items = state.items.filter((i) => i.id !== item.id);
   render();
   await saveItems();
@@ -385,7 +443,7 @@ function bindItemDialog() {
     e.preventDefault();
     const url = normalizeUrl(fUrl.value);
     if (!url) {
-      fUrl.setCustomValidity('Introduce una URL válida (http, https o chrome).');
+      fUrl.setCustomValidity(t('invalidUrl'));
       fUrl.reportValidity();
       return;
     }
@@ -420,6 +478,10 @@ function bindGrid() {
   };
 
   grid.addEventListener('dragstart', (e) => {
+    if (state.settings.lockMode) {
+      e.preventDefault();
+      return;
+    }
     const tile = e.target.closest('.tile');
     if (!tile) return;
     dragId = tile.dataset.id;
@@ -476,24 +538,43 @@ function bindGrid() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Exportar / importar configuración (JSON)                            */
+/* Exportar / importar configuración y marcadores (JSON)                            */
 /* ------------------------------------------------------------------ */
 
-function exportConfig() {
-  const payload = {
-    format: EXPORT_FORMAT,
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    settings: state.settings, // incluye la imagen de fondo (URL o base64 si es un archivo local)
-    items: state.items, // accesos directos con su casilla (r = fila, c = columna)
-  };
+function downloadJson(payload, namePrefix) {
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
-  const link = el('a', { href: url, download: `custom-start-page-${new Date().toISOString().slice(0, 10)}.json` });
+  const link = el('a', {
+    href: url,
+    download: `${namePrefix}-${new Date().toISOString().slice(0, 10)}.json`,
+  });
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportExtensionConfig() {
+  const settings = { ...state.settings };
+  delete settings.gridCols;
+  delete settings.gridRows;
+  downloadJson({
+    format: `${EXPORT_FORMAT}-config`,
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    settings,
+  }, 'custom-start-page-config');
+}
+
+function exportBookmarks() {
+  downloadJson({
+    format: `${EXPORT_FORMAT}-bookmarks`,
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    gridCols: state.settings.gridCols,
+    gridRows: state.settings.gridRows,
+    items: state.items,
+  }, 'custom-start-page-bookmarks');
 }
 
 const isImageSource = (v) => typeof v === 'string' && (/^data:image\//i.test(v) || /^https?:\/\//i.test(v));
@@ -515,9 +596,15 @@ function sanitizeSettings(raw) {
   if (typeof raw.focusSearch === 'boolean') s.focusSearch = raw.focusSearch;
   if (typeof raw.showLabels === 'boolean') s.showLabels = raw.showLabels;
   if (typeof raw.labelColor === 'string' && /^#[0-9a-f]{6}$/i.test(raw.labelColor)) s.labelColor = raw.labelColor;
+  if (typeof raw.labelShadowEnabled === 'boolean') s.labelShadowEnabled = raw.labelShadowEnabled;
+  if (typeof raw.labelShadowColor === 'string' && /^#[0-9a-f]{6}$/i.test(raw.labelShadowColor)) s.labelShadowColor = raw.labelShadowColor;
+  if (typeof raw.accentColor === 'string' && (raw.accentColor === '' || /^#[0-9a-f]{6}$/i.test(raw.accentColor))) s.accentColor = raw.accentColor;
   s.gridCols = clampNumber(raw.gridCols, 3, MAX_COLS, s.gridCols);
   s.gridRows = clampNumber(raw.gridRows, 1, 12, s.gridRows);
   if (typeof raw.openAppsInWindow === 'boolean') s.openAppsInWindow = raw.openAppsInWindow;
+  if (typeof raw.openLinksInNewTab === 'boolean') s.openLinksInNewTab = raw.openLinksInNewTab;
+  if (typeof raw.lockMode === 'boolean') s.lockMode = raw.lockMode;
+  if (typeof raw.language === 'string' && /^[a-z]{2}(?:-[A-Z]{2})?$/.test(raw.language)) s.language = raw.language;
   return s;
 }
 
@@ -541,32 +628,53 @@ function sanitizeItems(raw) {
   return items;
 }
 
-async function importConfig(file) {
-  let data;
+async function readJsonFile(file) {
   try {
-    data = JSON.parse(await file.text());
+    return JSON.parse(await file.text());
   } catch {
-    alert('El archivo no es un JSON válido.');
-    return;
+    alert(t('invalidJson'));
+    return null;
   }
-  const hasItems = data && Array.isArray(data.items);
-  const hasSettings = data && typeof data.settings === 'object' && data.settings !== null;
-  if (!hasItems && !hasSettings) {
-    alert('El archivo no parece una configuración de esta extensión.');
-    return;
+}
+
+async function importExtensionConfig(file) {
+  const data = await readJsonFile(file);
+  if (!data || typeof data.settings !== 'object' || data.settings === null) {
+    // Accept legacy combined exports.
+    if (!data || typeof data.settings !== 'object' || data.settings === null) {
+      alert(t('invalidConfig'));
+      return;
+    }
   }
+  if (!confirm(t('replaceConfig', { summary: t('extensionConfig') }))) return;
 
-  const items = hasItems ? sanitizeItems(data.items) : null;
-  const settings = hasSettings ? sanitizeSettings(data.settings) : null;
-  const summary = [items ? `${items.length} accesos directos` : null, settings ? 'los ajustes' : null].filter(Boolean).join(' y ');
-  if (!confirm(`Se reemplazará la configuración actual por ${summary} del archivo. ¿Continuar?`)) return;
-
-  if (settings) state.settings = settings;
-  if (items) state.items = items;
-  normalizePositions();
+  const gridCols = state.settings.gridCols;
+  const gridRows = state.settings.gridRows;
+  state.settings = sanitizeSettings(data.settings);
+  state.settings.gridCols = gridCols;
+  state.settings.gridRows = gridRows;
   applyTheme();
   applyBackground();
   applyLabels();
+  setLockMode(state.settings.lockMode, false);
+  render();
+  syncSettingsUI();
+  await saveSettings();
+}
+
+async function importBookmarks(file) {
+  const data = await readJsonFile(file);
+  if (!data || !Array.isArray(data.items)) {
+    alert(t('invalidBookmarks'));
+    return;
+  }
+  const items = sanitizeItems(data.items);
+  if (!confirm(t('replaceConfig', { summary: `${items.length} ${t('bookmarks')}` }))) return;
+
+  state.items = items;
+  state.settings.gridCols = clampNumber(data.gridCols, 3, MAX_COLS, state.settings.gridCols);
+  state.settings.gridRows = clampNumber(data.gridRows, 1, 12, state.settings.gridRows);
+  normalizePositions();
   render();
   syncSettingsUI();
   await Promise.all([saveItems(), saveSettings()]);
@@ -588,11 +696,18 @@ function syncSettingsUI() {
   $('#s-labels').checked = s.showLabels;
   $('#s-label-color').value = s.labelColor;
   $('#s-label-color').disabled = !s.showLabels;
+  $('#s-label-shadow-enabled').checked = s.labelShadowEnabled;
+  $('#s-label-shadow-color').value = s.labelShadowColor;
+  $('#s-label-shadow-enabled').disabled = !s.showLabels;
+  $('#s-label-shadow-color').disabled = !s.showLabels || !s.labelShadowEnabled;
   $('#s-imgurl').value = s.bgImage && !s.bgImage.startsWith('data:') ? s.bgImage : '';
   $('#grp-image').hidden = s.bgType !== 'image';
   $('#s-cols').value = s.gridCols;
   $('#s-rows').value = s.gridRows;
   $('#s-appwin').checked = s.openAppsInWindow;
+  $('#s-links-newtab').checked = s.openLinksInNewTab;
+  $('#s-language').value = s.language;
+  $('#s-accent-color').value = /^#[0-9a-f]{6}$/i.test(s.accentColor) ? s.accentColor : '#404040';
 }
 
 function bindGridSizeInput(selector, key, min, max) {
@@ -608,19 +723,14 @@ function bindGridSizeInput(selector, key, min, max) {
 function bindSettings() {
   $('#btn-settings').addEventListener('click', () => {
     syncSettingsUI();
+    $('#btn-settings').setAttribute('aria-pressed', 'true');
     dlgSettings.showModal();
   });
   $('#s-close').addEventListener('click', () => dlgSettings.close());
+  dlgSettings.addEventListener('close', () => $('#btn-settings').setAttribute('aria-pressed', 'false'));
 
-  $('#s-always').addEventListener('change', (e) => {
-    state.settings.alwaysNewTab = e.target.checked;
-    saveSettings();
-  });
-
-  $('#s-focus').addEventListener('change', (e) => {
-    state.settings.focusSearch = e.target.checked;
-    saveSettings();
-  });
+  $('#s-always').addEventListener('change', (e) => { state.settings.alwaysNewTab = e.target.checked; saveSettings(); });
+  $('#s-focus').addEventListener('change', (e) => { state.settings.focusSearch = e.target.checked; saveSettings(); });
 
   document.querySelectorAll('input[name="theme"]').forEach((radio) =>
     radio.addEventListener('change', () => {
@@ -641,35 +751,31 @@ function bindSettings() {
     }),
   );
 
-  $('#s-color').addEventListener('input', (e) => {
-    state.settings.bgColor = e.target.value;
-    applyBackground();
-  });
+  $('#s-color').addEventListener('input', (e) => { state.settings.bgColor = e.target.value; applyBackground(); });
   $('#s-color').addEventListener('change', () => saveSettings());
-
-  $('#s-dim').addEventListener('input', (e) => {
-    state.settings.bgDim = Number(e.target.value);
-    applyBackground();
-  });
+  $('#s-dim').addEventListener('input', (e) => { state.settings.bgDim = Number(e.target.value); applyBackground(); });
   $('#s-dim').addEventListener('change', () => saveSettings());
-
-  $('#s-dim-color').addEventListener('input', (e) => {
-    state.settings.bgDimColor = e.target.value;
-    applyBackground();
-  });
+  $('#s-dim-color').addEventListener('input', (e) => { state.settings.bgDimColor = e.target.value; applyBackground(); });
   $('#s-dim-color').addEventListener('change', () => saveSettings());
 
   $('#s-labels').addEventListener('change', (e) => {
     state.settings.showLabels = e.target.checked;
     $('#s-label-color').disabled = !e.target.checked;
+    $('#s-label-shadow-enabled').disabled = !e.target.checked;
+    $('#s-label-shadow-color').disabled = !e.target.checked || !state.settings.labelShadowEnabled;
     applyLabels();
     saveSettings();
   });
-  $('#s-label-color').addEventListener('input', (e) => {
-    state.settings.labelColor = e.target.value;
-    applyLabels();
-  });
+  $('#s-label-color').addEventListener('input', (e) => { state.settings.labelColor = e.target.value; applyLabels(); });
   $('#s-label-color').addEventListener('change', () => saveSettings());
+  $('#s-label-shadow-enabled').addEventListener('change', (e) => {
+    state.settings.labelShadowEnabled = e.target.checked;
+    $('#s-label-shadow-color').disabled = !e.target.checked;
+    applyLabels();
+    saveSettings();
+  });
+  $('#s-label-shadow-color').addEventListener('input', (e) => { state.settings.labelShadowColor = e.target.value; applyLabels(); });
+  $('#s-label-shadow-color').addEventListener('change', () => saveSettings());
 
   $('#s-file').addEventListener('change', async (e) => {
     const file = e.target.files[0];
@@ -682,7 +788,7 @@ function bindSettings() {
       syncSettingsUI();
       await saveSettings();
     } catch {
-      alert('No se ha podido cargar esa imagen.');
+      alert(t('imageError'));
     }
   });
 
@@ -706,39 +812,133 @@ function bindSettings() {
 
   bindGridSizeInput('#s-cols', 'gridCols', 3, MAX_COLS);
   bindGridSizeInput('#s-rows', 'gridRows', 1, 12);
+  $('#s-appwin').addEventListener('change', (e) => { state.settings.openAppsInWindow = e.target.checked; saveSettings(); });
+  $('#s-links-newtab').addEventListener('change', (e) => { state.settings.openLinksInNewTab = e.target.checked; saveSettings(); });
 
-  $('#s-appwin').addEventListener('change', (e) => {
-    state.settings.openAppsInWindow = e.target.checked;
+  $('#s-export-config').addEventListener('click', exportExtensionConfig);
+  $('#s-import-config').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (file) await importExtensionConfig(file);
+  });
+  $('#s-export-bookmarks').addEventListener('click', exportBookmarks);
+  $('#s-import-bookmarks').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (file) await importBookmarks(file);
+  });
+
+  $('#s-language').addEventListener('change', async (e) => {
+    if (!availableLocales.includes(e.target.value)) return;
+    state.settings.language = e.target.value;
+    await loadLocale(state.settings.language);
     saveSettings();
   });
 
-  $('#s-export').addEventListener('click', exportConfig);
-  $('#s-import-file').addEventListener('change', async (e) => {
-    const file = e.target.files[0];
-    e.target.value = '';
-    if (file) await importConfig(file);
+  $('#s-accent-color').addEventListener('input', (e) => {
+    state.settings.accentColor = e.target.value;
+    applyTheme();
+  });
+  $('#s-accent-color').addEventListener('change', () => saveSettings());
+  $('#s-accent-clear').addEventListener('click', () => {
+    state.settings.accentColor = '';
+    applyTheme();
+    syncSettingsUI();
+    saveSettings();
   });
 }
 
 /* ------------------------------------------------------------------ */
 
 function bindUI() {
-  // Buscador: usa el motor de búsqueda predeterminado del navegador
   $('#search-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const text = $('#q').value.trim();
     if (text) chrome.search.query({ text, disposition: 'CURRENT_TAB' });
   });
-
-  // Botón flotante: alterna entre acceso/ordenación y edición
   $('#btn-edit').addEventListener('click', () => setEditMode(!editMode));
-
-  // Al volver a la pestaña, el cursor vuelve al buscador si no hay nada enfocado
   window.addEventListener('focus', () => {
     if (document.activeElement === document.body) focusSearch();
   });
-
   bindGrid();
   bindItemDialog();
   bindSettings();
+  $('#btn-lock').addEventListener('click', () => setLockMode(!state.settings.lockMode));
+}
+
+let translations = {};
+let fallbackTranslations = {};
+
+async function loadLocale(locale) {
+  const safeLocale = availableLocales.includes(locale) ? locale : (availableLocales.includes('en') ? 'en' : availableLocales[0]);
+  if (!safeLocale) return;
+  const load = async (code) => {
+    const url = chrome.runtime.getURL(`locales/${code}.json`);
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Could not load locale ${code}`);
+    return response.json();
+  };
+  try {
+    fallbackTranslations = await load('en').catch(() => ({}));
+    translations = safeLocale === 'en' ? fallbackTranslations : await load(safeLocale).catch(() => fallbackTranslations);
+  } catch {
+    fallbackTranslations = {};
+    translations = {};
+  }
+  applyLanguage();
+}
+
+let availableLocales = [];
+
+async function discoverLocales() {
+  const indexUrl = chrome.runtime.getURL('locales/index.json');
+  const response = await fetch(indexUrl);
+  if (!response.ok) return;
+  const codes = await response.json();
+  const select = $('#s-language');
+  select.replaceChildren();
+  availableLocales = [];
+  for (const code of codes) {
+    try {
+      const localeResponse = await fetch(chrome.runtime.getURL(`locales/${code}.json`));
+      if (!localeResponse.ok) continue;
+      const locale = await localeResponse.json();
+      if (typeof locale.languageName !== 'string') continue;
+      const option = document.createElement('option');
+      option.value = code;
+      option.textContent = locale.languageName;
+      select.append(option);
+      availableLocales.push(code);
+    } catch {}
+  }
+  if (!availableLocales.includes(state.settings.language)) {
+    state.settings.language = availableLocales.includes('en') ? 'en' : availableLocales[0];
+  }
+  select.value = state.settings.language;
+}
+
+const t = (key, values = {}) => {
+  let text = translations[key] ?? fallbackTranslations[key] ?? key;
+  for (const [name, value] of Object.entries(values)) text = text.replaceAll(`{${name}}`, value);
+  return text;
+};
+
+function applyLanguage() {
+  document.documentElement.lang = state.settings.language;
+  document.title = t('pageTitle');
+  document.querySelectorAll('[data-i18n]').forEach((node) => { node.textContent = t(node.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-title]').forEach((node) => { node.title = t(node.dataset.i18nTitle); });
+  document.querySelectorAll('[data-i18n-aria]').forEach((node) => { node.setAttribute('aria-label', t(node.dataset.i18nAria)); });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((node) => { node.placeholder = t(node.dataset.i18nPlaceholder); });
+  $('#q').placeholder = t('searchPlaceholder');
+  $('#q').setAttribute('aria-label', t('search'));
+  $('#grid').setAttribute('aria-label', t('grid'));
+  $('#item-heading').textContent = editingId ? t('itemHeadingEdit') : t('itemHeadingAdd');
+  $('#dlg-settings h2').textContent = t('settings');
+  $('#item-cancel').textContent = t('cancel');
+  $('#form-item button[type="submit"]').textContent = t('save');
+  $('#s-close').textContent = t('close');
+  $('#f-title').placeholder = 'Gmail';
+  $('#f-url').placeholder = 'https://mail.google.com';
+  $('#f-icon').placeholder = t('iconPlaceholder');
 }
