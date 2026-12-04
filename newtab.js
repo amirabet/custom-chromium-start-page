@@ -18,6 +18,7 @@ const DEFAULT_SETTINGS = {
   gridCols: 8,
   gridRows: 4,
   openAppsInWindow: false,
+  openLinksInNewTab: true, // abrir los accesos en una pestaña nueva o en la misma
   showLabels: true, // mostrar el nombre bajo cada icono
   labelColor: '#ffffff', // color de ese texto (blanco por defecto)
 };
@@ -265,9 +266,11 @@ function createTile(item) {
     // Con "abrir webapps en ventana" dejamos el clic nativo: Chrome usa la ventana de la app
     // si esa app tiene activada la captura de enlaces.
     if (state.settings.openAppsInWindow && /^https?:/i.test(item.url)) return;
-    // Si no, abrimos siempre una pestaña nueva con la API de pestañas (no la captura ninguna app).
-    e.preventDefault();
-    chrome.tabs.create({ url: item.url });
+    // La apertura en pestaña nueva es configurable; por defecto conserva el comportamiento actual.
+    if (state.settings.openLinksInNewTab) {
+      e.preventDefault();
+      chrome.tabs.create({ url: item.url });
+    }
   });
 
   link.setAttribute('aria-label', item.title); // el nombre sigue disponible aunque el texto esté oculto
@@ -518,6 +521,7 @@ function sanitizeSettings(raw) {
   s.gridCols = clampNumber(raw.gridCols, 3, MAX_COLS, s.gridCols);
   s.gridRows = clampNumber(raw.gridRows, 1, 12, s.gridRows);
   if (typeof raw.openAppsInWindow === 'boolean') s.openAppsInWindow = raw.openAppsInWindow;
+  if (typeof raw.openLinksInNewTab === 'boolean') s.openLinksInNewTab = raw.openLinksInNewTab;
   return s;
 }
 
@@ -593,6 +597,7 @@ function syncSettingsUI() {
   $('#s-cols').value = s.gridCols;
   $('#s-rows').value = s.gridRows;
   $('#s-appwin').checked = s.openAppsInWindow;
+  $('#s-links-newtab').checked = s.openLinksInNewTab;
 }
 
 function bindGridSizeInput(selector, key, min, max) {
@@ -709,6 +714,11 @@ function bindSettings() {
 
   $('#s-appwin').addEventListener('change', (e) => {
     state.settings.openAppsInWindow = e.target.checked;
+    saveSettings();
+  });
+
+  $('#s-links-newtab').addEventListener('change', (e) => {
+    state.settings.openLinksInNewTab = e.target.checked;
     saveSettings();
   });
 

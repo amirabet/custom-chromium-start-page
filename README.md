@@ -45,7 +45,7 @@ El mismo zip sirve para subirlo a una tienda de extensiones: `manifest.json` est
 
 - **Buscar:** escribe en la barra y pulsa Enter (o la lupa); se usa el motor de búsqueda predeterminado.
   Al abrir una pestaña nueva el cursor queda en el buscador.
-- **Modo acceso (por defecto):** los iconos abren su enlace en una pestaña nueva y se reordenan arrastrando.
+- **Modo acceso (por defecto):** los iconos abren su enlace según el ajuste elegido: pestaña nueva o pestaña actual; se pueden reordenar arrastrando.
 - **Modo edición** (botón del lápiz, junto al de ajustes): se ve toda la cuadrícula. Pulsa «+» en una casilla vacía
   para añadir un acceso; pasa el ratón por un icono para editarlo (✎) o eliminarlo (✕); el clic sobre un icono abre
   su diálogo de edición.
