@@ -4,11 +4,11 @@
 :root {
   --white: #fff;
   --black: #000;
-  --fallback-bg: #1f2937;
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --focus-ring: #93c5fd;
-  --focus-ring-input: #60a5fa;
+  --fallback-bg: #202020;
+  --accent: #404040;
+  --accent-hover: #303030;
+  --focus-ring: #b5b5b5;
+  --focus-ring-input: #707070;
   --overlay-action: rgba(0, 0, 0, .65);
   --overlay-backdrop: rgba(0, 0, 0, .5);
   --overlay-label-shadow: 0 1px 3px rgba(0, 0, 0, .6);
@@ -28,15 +28,15 @@
   --ui-muted: rgba(255, 255, 255, .7);
   --ui-hover: rgba(255, 255, 255, .18);
 
-  --modal-bg: #1e293b;
-  --modal-ink: #f1f5f9;
-  --modal-soft: #cbd5e1;
-  --modal-muted: #94a3b8;
-  --modal-line: #334155;
-  --modal-field: #0f172a;
-  --modal-btn: #334155;
-  --modal-btn-line: #475569;
-  --modal-btn-hover: #475569;
+  --modal-bg: #202020;
+  --modal-ink: #f5f5f5;
+  --modal-soft: #d4d4d4;
+  --modal-muted: #a3a3a3;
+  --modal-line: #404040;
+  --modal-field: #171717;
+  --modal-btn: #404040;
+  --modal-btn-line: #525252;
+  --modal-btn-hover: #525252;
 }
 
 :root[data-theme="light"] {
@@ -46,19 +46,19 @@
   --surface-line: rgba(0, 0, 0, .12);
   --surface-line-focus: rgba(0, 0, 0, .35);
   --surface-shadow: 0 2px 10px rgba(0, 0, 0, .18);
-  --ui-ink: #111827;
-  --ui-muted: rgba(17, 24, 39, .55);
+  --ui-ink: #202020;
+  --ui-muted: rgba(32, 32, 32, .55);
   --ui-hover: rgba(0, 0, 0, .08);
 
   --modal-bg: #fff;
-  --modal-ink: #0f172a;
-  --modal-soft: #334155;
-  --modal-muted: #64748b;
-  --modal-line: #e2e8f0;
-  --modal-field: #f8fafc;
-  --modal-btn: #e2e8f0;
-  --modal-btn-line: #cbd5e1;
-  --modal-btn-hover: #cbd5e1;
+  --modal-ink: #171717;
+  --modal-soft: #404040;
+  --modal-muted: #737373;
+  --modal-line: #d4d4d4;
+  --modal-field: #fafafa;
+  --modal-btn: #e5e5e5;
+  --modal-btn-line: #d4d4d4;
+  --modal-btn-hover: #d4d4d4;
 }
 
 html { background: var(--fallback-bg); overflow-x: hidden; }
@@ -79,7 +79,7 @@ body {
   color: var(--bg-ink);
 }
 body.bg-light {
-  --bg-ink: #111827;
+  --bg-ink: #202020;
   --bg-hover: rgba(0, 0, 0, .06);
   --bg-line-soft: rgba(0, 0, 0, .2);
   --bg-line: rgba(0, 0, 0, .35);

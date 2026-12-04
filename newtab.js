@@ -20,6 +20,8 @@ const DEFAULT_SETTINGS = {
   openAppsInWindow: false,
   openLinksInNewTab: true, // abrir los accesos en una pestaña nueva o en la misma
   lockMode: false, // bloquea edición, ajustes y desplazamiento de iconos
+  showLabels: true,
+  labelColor: '#ffffff',
 };
 
 const DEFAULT_ITEMS = [
@@ -146,6 +148,7 @@ function applyLabels() {
 }
 
 function luminance(hex) {
+  if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) return 0;
   const n = parseInt(hex.slice(1), 16);
   const r = (n >> 16) & 255;
   const g = (n >> 8) & 255;
@@ -693,11 +696,11 @@ function bindSettings() {
     applyLabels();
     saveSettings();
   });
-  $('#s-label_color').addEventListener('input', (e) => {
+  $('#s-label-color').addEventListener('input', (e) => {
     state.settings.labelColor = e.target.value;
     applyLabels();
   });
-  $('#s-label_color').addEventListener('change', () => saveSettings());
+  $('#s-label-color').addEventListener('change', () => saveSettings());
 
   $('#s-file').addEventListener('change', async (e) => {
     const file = e.target.files[0];
