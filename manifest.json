@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Custom Chromium Start Page",
   "version": "1.1.0",
-  "description": "Nueva pestaña personalizable: fondo, accesos directos ordenables en cuadrícula, temas claro/oscuro y buscador con tu motor de búsqueda predeterminado.",
+  "description": "Customize your new tab with a background, searchable grid shortcuts, light/dark themes, and JSON backup.",
   "minimum_chrome_version": "105",
   "icons": {
     "16": "icon16.png",

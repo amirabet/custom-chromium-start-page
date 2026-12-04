@@ -2,6 +2,7 @@
 
 const REDIRECT_FLAG = 'ntp-redirected';
 const CHROME_NTP = 'chrome://new-tab-page/';
+const EDGE_NTP = 'edge://newtab/';
 const EXPORT_FORMAT = 'custom-chromium-start-page';
 const MAX_COLS = 14;
 const MAX_ROWS = 60;
@@ -67,9 +68,9 @@ async function init() {
   const data = await chrome.storage.local.get(['items', 'settings']);
   state.settings = { ...DEFAULT_SETTINGS, ...(data.settings || {}) };
 
-  // Si el usuario ha desactivado "usar como nueva pestaña", volvemos a la página de Chrome
+  // Si el usuario ha desactivado "usar como nueva pestaña", volvemos a la página normal del navegador
   // (salvo que la página se haya abierto a propósito con el icono de la extensión).
-  if (!state.settings.alwaysNewTab && !params.has('force') && (await redirectToChromeNtp())) return;
+  if (!state.settings.alwaysNewTab && !params.has('force') && (await redirectToBrowserNtp())) return;
   sessionStorage.removeItem(REDIRECT_FLAG);
 
   // Foco en el buscador: Chrome/Edge dejan el cursor en la barra de direcciones cuando una extensión
@@ -107,14 +108,21 @@ function focusSearch() {
   $('#q').focus({ preventScroll: true });
 }
 
-async function redirectToChromeNtp() {
-  // La marca evita un bucle infinito si Chrome vuelve a aplicar el override.
+function browserNtpUrl() {
+  const brands = navigator.userAgentData?.brands;
+  const isEdge = brands?.some((brand) => brand.brand === 'Microsoft Edge')
+    || /Edg(?:e|A|i)?\//.test(navigator.userAgent);
+  return isEdge ? EDGE_NTP : CHROME_NTP;
+}
+
+async function redirectToBrowserNtp() {
+  // La marca evita un bucle infinito si el navegador vuelve a aplicar el override.
   if (sessionStorage.getItem(REDIRECT_FLAG) === '1') return false;
   sessionStorage.setItem(REDIRECT_FLAG, '1');
   try {
     const tab = await chrome.tabs.getCurrent();
     if (!tab) return false;
-    await chrome.tabs.update(tab.id, { url: CHROME_NTP });
+    await chrome.tabs.update(tab.id, { url: browserNtpUrl() });
     return true;
   } catch {
     return false;
@@ -148,7 +156,8 @@ function applyTheme() {
   } else {
     for (const property of [
       '--accent', '--accent-hover', '--surface', '--surface-focus', '--surface-line',
-      '--surface-line-focus', '--ui-hover', '--surface-shadow',
+      '--surface-line-focus', '--ui-hover', '--surface-shadow', '--accent-glow',
+      '--accent-shadow',
     ]) document.documentElement.style.removeProperty(property);
   }
 }
@@ -330,6 +339,34 @@ function createTile(item) {
   });
 
   link.setAttribute('aria-label', item.title); // el nombre sigue disponible aunque el texto esté oculto
+
+  link.addEventListener('keydown', async (e) => {
+    if (!editMode || state.settings.lockMode) return;
+    const directions = {
+      ArrowLeft: [0, -1],
+      ArrowRight: [0, 1],
+      ArrowUp: [-1, 0],
+      ArrowDown: [1, 0],
+    };
+    const direction = directions[e.key];
+    if (!direction) return;
+
+    e.preventDefault();
+    const r = item.r + direction[0];
+    const c = item.c + direction[1];
+    if (r < 0 || c < 0) return;
+    const other = state.items.find((entry) => entry.r === r && entry.c === c);
+    if (other) {
+      other.r = item.r;
+      other.c = item.c;
+    }
+    item.r = r;
+    item.c = c;
+    render();
+    await saveItems();
+    const movedTile = [...grid.querySelectorAll('.tile')].find((tile) => tile.dataset.id === item.id);
+    movedTile?.querySelector('.link')?.focus();
+  });
 
   // En modo edición tampoco se abre con el clic central
   link.addEventListener('auxclick', (e) => {
@@ -640,6 +677,10 @@ async function readJsonFile(file) {
 
 async function importExtensionConfig(file) {
   const data = await readJsonFile(file);
+  if (data?.format && data.format !== `${EXPORT_FORMAT}-config`) {
+    alert(t('invalidConfig'));
+    return;
+  }
   if (!data || typeof data.settings !== 'object' || data.settings === null) {
     // Accept legacy combined exports.
     if (!data || typeof data.settings !== 'object' || data.settings === null) {
@@ -654,6 +695,7 @@ async function importExtensionConfig(file) {
   state.settings = sanitizeSettings(data.settings);
   state.settings.gridCols = gridCols;
   state.settings.gridRows = gridRows;
+  await loadLocale(state.settings.language);
   applyTheme();
   applyBackground();
   applyLabels();

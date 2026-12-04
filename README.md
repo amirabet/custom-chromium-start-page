@@ -2,70 +2,76 @@
 
 ![Project preview](images/screenshot.png)
 
-Nueva pestaña personalizable para navegadores basados en Chromium: fondo (color o imagen con capa de color),
-buscador, accesos directos en una cuadrícula con huecos, modos de acceso y edición, tema claro/oscuro y
-copia de seguridad en JSON.
+**Languages:** English | [Español](README_es.md)
 
-## Contenido del paquete
+A customizable new tab page for Chromium-based browsers: color or image backgrounds with a color overlay,
+search, shortcuts in a grid with gaps, access and editing modes, light/dark themes, and JSON backup.
+
+## Package contents
 
 ```
-manifest.json     Manifest V3: sustituye la pestaña nueva y declara los permisos
-background.js     Service worker: el icono de la extensión abre la página
-newtab.html       Página de inicio
-newtab.css        Estilos y temas
-newtab.js         Lógica (cuadrícula, modos, ajustes, importar/exportar)
-icon16/48/128.png Iconos de la extensión (también el de la pestaña)
-README.md         Este archivo
-CHANGELOG.md      Histórico de cambios por versión
-LICENSE           Licencia MIT del proyecto
+manifest.json     Manifest V3: replaces the new-tab page and declares permissions
+background.js     Service worker: the extension icon opens the page
+newtab.html       Start page
+newtab.css        Styles and themes
+newtab.js         Application logic (grid, modes, settings, import/export)
+icon16/48/128.png Extension icons (also used for the new-tab page)
+README.md         This file
+README_es.md      Spanish documentation
+CHANGELOG.md      Version history
+LICENSE           MIT license
 ```
 
-Permisos: `storage` y `unlimitedStorage` (datos e imagen de fondo), `search` (motor de búsqueda
-predeterminado) y `favicon` (iconos de los sitios). No hay permisos de acceso a sitios web ni código remoto.
+Permissions: `storage` and `unlimitedStorage` for data and the background image, `search` for the
+default search engine, and `favicon` for site icons. The extension has no website access permissions or remote code.
 
-## Probar la extensión de forma independiente
+## Load the extension for testing
 
-1. Descomprime el zip en una carpeta propia (los archivos están en la raíz del zip).
-2. Abre la página de extensiones: `chrome://extensions`, `edge://extensions` o `brave://extensions`.
-3. Activa **Modo de desarrollador**.
-4. Pulsa **Cargar descomprimida** y elige la carpeta que contiene `manifest.json`.
-5. Abre una pestaña nueva.
+1. Extract the ZIP into a dedicated folder (the files must be at the root of the archive).
+2. Open the extensions page: `chrome://extensions`, `edge://extensions`, or `brave://extensions`.
+3. Enable **Developer mode**.
+4. Click **Load unpacked** and select the folder containing `manifest.json`.
+5. Open a new tab.
 
-Notas para probar sin mezclar versiones:
+Notes for testing without mixing versions:
 
-- Cada carpeta cargada es una extensión distinta, con su propio ID y sus propios datos: empieza vacía.
-- Si ya tienes otra copia cargada, desactívala o quítala para que no compitan por la pestaña nueva.
-- Para llevarte tu configuración de una copia a otra: **Ajustes → Copia de seguridad → Exportar JSON** en la
-  copia antigua e **Importar JSON** en la nueva.
-- Si cambias archivos de la carpeta, pulsa ↻ en la tarjeta de la extensión para recargarla.
+- Each loaded folder is a separate extension with its own ID and its own data, so it starts empty.
+- If you already have another copy loaded, disable or remove it to prevent conflicts over the new-tab page.
+- To move your configuration between copies: use **Settings → Backup → Export JSON** in the
+  old copy, then **Import JSON** in the new copy.
+- If you change files in the folder, click ↻ on the extension card to reload it.
 
-El mismo zip sirve para subirlo a una tienda de extensiones: `manifest.json` está en la raíz del paquete.
+The same ZIP can be uploaded to an extension store: `manifest.json` must be in the package root.
 
-## Uso
+## Usage
 
-- **Buscar:** escribe en la barra y pulsa Enter (o la lupa); se usa el motor de búsqueda predeterminado.
-  Al abrir una pestaña nueva el cursor queda en el buscador.
-- **Modo acceso (por defecto):** los iconos abren su enlace según el ajuste elegido: pestaña nueva o pestaña actual; se pueden reordenar arrastrando.
-- **Modo edición** (botón del lápiz, junto al de ajustes): se ve toda la cuadrícula. Pulsa «+» en una casilla vacía
-  para añadir un acceso; pasa el ratón por un icono para editarlo (✎) o eliminarlo (✕); el clic sobre un icono abre
-  su diálogo de edición.
-- **Ordenar:** arrastra un icono a otra casilla (vacía = mover, ocupada = intercambiar). Deja huecos para separar grupos.
-- **Ajustes** (botón junto al lápiz):
-  - usar como página de nueva pestaña y enfocar el buscador al abrirla;
-  - tema claro u oscuro (buscador, cajas de iconos, botones y ventana de ajustes);
-  - fondo: color, o imagen (archivo local o URL) con una capa de color (negro por defecto) e intensidad;
-  - columnas y filas mínimas de la cuadrícula;
-  - texto de los iconos: mostrar u ocultar el nombre y elegir su color (blanco por defecto; sin nombres la
-    cuadrícula se compacta);
-  - abrir las webapps instaladas en su ventana de app, o siempre en pestaña nueva;
-  - exportar e importar la configuración, los accesos y su posición en JSON (la imagen local va en base64).
-- **Abrir la página con «nueva pestaña» desactivada:** pulsa el icono de la extensión en la barra del navegador.
-- **Activar el bloqueo** desde el botón del candado para ocultar edición y ajustes e impedir mover los iconos;
+- **Search:** type in the bar and press Enter or select the magnifying glass. The default search engine is used.
+  When a new tab opens, the search field can receive focus.
+- **Access mode (default):** shortcuts open their link according to the selected setting: in a new tab or in the
+  current tab. They can be reordered by dragging.
+- **Edit mode** (pencil button beside Settings): the entire grid becomes visible. Select **+** in an empty cell
+  to add a shortcut. Hover over a shortcut to edit (✎) or delete (✕) it, or click a shortcut to open its editing
+  dialog.
+- **Reorder:** drag a shortcut to another cell (empty = move, occupied = swap). Leave gaps to separate groups.
+- **Settings** (button beside the pencil):
+  - use the page as the new-tab page and focus search when it opens;
+  - light or dark theme (search field, icon containers, buttons, and settings dialog);
+  - background: color or image (local file or URL) with a color overlay (black by default) and adjustable intensity;
+  - grid columns and minimum rows;
+  - shortcut text: show or hide names and choose their color (white by default; hiding names makes the grid more compact);
+  - open installed web apps in their app window, or always in a new tab;
+  - export and import configuration, shortcuts, and positions as JSON (local images are encoded in Base64).
+- **Open the page when “Use as new-tab page” is disabled:** select the extension icon in the browser toolbar.
+- **Enable lock mode** with the lock button to hide editing and settings controls and prevent shortcut movement.
 
-## Limitaciones
+## Support
 
-- Para llevar el cursor al buscador, la página se recarga una vez al abrirse y la barra de direcciones muestra la
-  dirección de la extensión. Se puede desactivar en Ajustes.
-- Las PWA instaladas no se pueden listar desde una extensión: añádelas como accesos directos.
-- Desactivar «Usar como página de nueva pestaña» redirige a `chrome://new-tab-page/`, específico de Chrome;
-  en otros navegadores puede no funcionar y habrá que desactivar la extensión.
+If you find this extension useful, you can [buy me a coffee](https://ko-fi.com/amirabet_dev).
+
+## Limitations
+
+- To move the cursor to the search field, the page reloads once after opening and the address bar shows the
+  extension address. This behavior can be disabled in Settings.
+- Installed PWAs cannot be listed by an extension; add them as shortcuts instead.
+- Disabling **Use as the new-tab page** redirects to `edge://newtab/` in Edge and
+  `chrome://new-tab-page/` in Chrome. Other Chromium browsers may require separate testing.
