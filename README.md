@@ -60,6 +60,7 @@ El mismo zip sirve para subirlo a una tienda de extensiones: `manifest.json` est
   - abrir las webapps instaladas en su ventana de app, o siempre en pestaña nueva;
   - exportar e importar la configuración, los accesos y su posición en JSON (la imagen local va en base64).
 - **Abrir la página con «nueva pestaña» desactivada:** pulsa el icono de la extensión en la barra del navegador.
+- **Activar el bloqueo** desde el botón del candado para ocultar edición y ajustes e impedir mover los iconos;
 
 ## Limitaciones
 

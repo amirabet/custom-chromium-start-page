@@ -19,8 +19,7 @@ const DEFAULT_SETTINGS = {
   gridRows: 4,
   openAppsInWindow: false,
   openLinksInNewTab: true, // abrir los accesos en una pestaña nueva o en la misma
-  showLabels: true, // mostrar el nombre bajo cada icono
-  labelColor: '#ffffff', // color de ese texto (blanco por defecto)
+  lockMode: false, // bloquea edición, ajustes y desplazamiento de iconos
 };
 
 const DEFAULT_ITEMS = [
@@ -87,6 +86,7 @@ async function init() {
   applyTheme();
   applyBackground();
   applyLabels();
+  setLockMode(state.settings.lockMode, false);
   render();
   bindUI();
   document.body.classList.remove('loading');
@@ -168,6 +168,23 @@ async function imageFileToDataUrl(file) {
 /* Modos: acceso y ordenación / edición                                */
 /* ------------------------------------------------------------------ */
 
+function setLockMode(on, save = true) {
+  state.settings.lockMode = on;
+  if (on && editMode) setEditMode(false);
+
+  document.body.classList.toggle('locked', on);
+  const button = $('#btn-lock');
+  button.setAttribute('aria-pressed', String(on));
+  button.setAttribute('aria-label', on ? 'Desactivar bloqueo' : 'Activar bloqueo');
+  button.title = on ? 'Desactivar bloqueo' : 'Activar bloqueo';
+
+  for (const tile of grid.querySelectorAll('.tile')) tile.draggable = !on;
+  if (dlgSettings.open) dlgSettings.close();
+  if (on) dlgItem.close();
+
+  if (save) saveSettings();
+}
+
 function setEditMode(on) {
   editMode = on;
   document.body.classList.toggle('editing', on);
@@ -244,7 +261,7 @@ function render() {
 }
 
 function createTile(item) {
-  const tile = el('div', { className: 'tile', draggable: true });
+  const tile = el('div', { className: 'tile', draggable: !state.settings.lockMode });
   tile.dataset.id = item.id;
 
   const link = el('a', {
@@ -423,6 +440,10 @@ function bindGrid() {
   };
 
   grid.addEventListener('dragstart', (e) => {
+    if (state.settings.lockMode) {
+      e.preventDefault();
+      return;
+    }
     const tile = e.target.closest('.tile');
     if (!tile) return;
     dragId = tile.dataset.id;
@@ -522,6 +543,7 @@ function sanitizeSettings(raw) {
   s.gridRows = clampNumber(raw.gridRows, 1, 12, s.gridRows);
   if (typeof raw.openAppsInWindow === 'boolean') s.openAppsInWindow = raw.openAppsInWindow;
   if (typeof raw.openLinksInNewTab === 'boolean') s.openLinksInNewTab = raw.openLinksInNewTab;
+  if (typeof raw.lockMode === 'boolean') s.lockMode = raw.lockMode;
   return s;
 }
 
@@ -571,6 +593,7 @@ async function importConfig(file) {
   applyTheme();
   applyBackground();
   applyLabels();
+  setLockMode(state.settings.lockMode, false);
   render();
   syncSettingsUI();
   await Promise.all([saveItems(), saveSettings()]);
@@ -670,11 +693,11 @@ function bindSettings() {
     applyLabels();
     saveSettings();
   });
-  $('#s-label-color').addEventListener('input', (e) => {
+  $('#s-label_color').addEventListener('input', (e) => {
     state.settings.labelColor = e.target.value;
     applyLabels();
   });
-  $('#s-label-color').addEventListener('change', () => saveSettings());
+  $('#s-label_color').addEventListener('change', () => saveSettings());
 
   $('#s-file').addEventListener('change', async (e) => {
     const file = e.target.files[0];
@@ -751,4 +774,5 @@ function bindUI() {
   bindGrid();
   bindItemDialog();
   bindSettings();
+  $('#btn-lock').addEventListener('click', () => setLockMode(!state.settings.lockMode));
 }

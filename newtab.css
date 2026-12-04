@@ -1,5 +1,20 @@
 *, *::before, *::after { box-sizing: border-box; }
 
+/* ---------- Tokens comunes ---------- */
+:root {
+  --white: #fff;
+  --black: #000;
+  --fallback-bg: #1f2937;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --focus-ring: #93c5fd;
+  --focus-ring-input: #60a5fa;
+  --overlay-action: rgba(0, 0, 0, .65);
+  --overlay-backdrop: rgba(0, 0, 0, .5);
+  --overlay-label-shadow: 0 1px 3px rgba(0, 0, 0, .6);
+  --overlay-dialog-shadow: 0 24px 60px rgba(0, 0, 0, .5);
+}
+
 /* ---------- Temas: superficies de la interfaz (buscador, cajas de iconos, botón de ajustes, modal) ---------- */
 :root,
 :root[data-theme="dark"] {
@@ -46,7 +61,7 @@
   --modal-btn-hover: #cbd5e1;
 }
 
-html { background: #1f2937; overflow-x: hidden; }
+html { background: var(--fallback-bg); overflow-x: hidden; }
 
 /* Texto que va directamente sobre el fondo (etiquetas, casillas): depende del fondo, no del tema */
 body {
@@ -82,7 +97,7 @@ body.loading { visibility: hidden; }
   background-position: center;
   background-repeat: no-repeat;
 }
-#bg-dim { z-index: -1; background: #000; opacity: 0; }
+#bg-dim { z-index: -1; background: var(--black); opacity: 0; }
 
 /* ---------- Layout ---------- */
 main {
@@ -188,7 +203,7 @@ body.editing .slot { display: grid; }
 }
 .link:hover { background: var(--bg-hover); }
 .link:focus-visible, .act:focus-visible {
-  outline: 2px solid #93c5fd; outline-offset: 2px;
+  outline: 2px solid var(--focus-ring); outline-offset: 2px;
 }
 
 .icon {
@@ -202,7 +217,7 @@ body.editing .slot { display: grid; }
   color: var(--ui-ink);
 }
 .icon img { width: 40px; height: 40px; object-fit: contain; }
-.icon.letter { font-size: 28px; font-weight: 600; color: #fff; }
+.icon.letter { font-size: 28px; font-weight: 600; color: var(--white); }
 
 .label {
   width: 100%;
@@ -210,8 +225,8 @@ body.editing .slot { display: grid; }
   text-align: center;
   font-size: 13px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  color: var(--label-color, #fff);
-  text-shadow: var(--label-shadow, 0 1px 3px rgba(0, 0, 0, .6));
+  color: var(--label-color, var(--white));
+  text-shadow: var(--label-shadow, var(--overlay-label-shadow));
 }
 /* Sin nombres: solo el icono, y la cuadrícula se compacta */
 .grid.no-labels .label { display: none; }
@@ -230,11 +245,11 @@ body.editing .actions { display: flex; }
   width: 22px; height: 22px;
   display: grid; place-items: center;
   padding: 0; border: 0; border-radius: 50%;
-  background: rgba(0, 0, 0, .65);
-  color: #fff; font-size: 12px; line-height: 1;
+  background: var(--overlay-action);
+  color: var(--white); font-size: 12px; line-height: 1;
   cursor: pointer;
 }
-.act:hover { background: #000; }
+.act:hover { background: var(--black); }
 
 /* Grupo flotante: modo edición + ajustes */
 .dock {
@@ -256,8 +271,8 @@ body.editing .actions { display: flex; }
   transition: opacity .15s, background .15s;
 }
 .dock button:hover, .dock button:focus-visible { opacity: 1; background: var(--ui-hover); }
-.dock button[aria-pressed="true"] { background: #2563eb; color: #fff; opacity: 1; }
-.dock button[aria-pressed="true"]:hover { background: #1d4ed8; }
+.dock button[aria-pressed="true"] { background: var(--accent); color: var(--white); opacity: 1; }
+.dock button[aria-pressed="true"]:hover { background: var(--accent-hover); }
 
 /* ---------- Diálogos ---------- */
 dialog {
@@ -266,9 +281,9 @@ dialog {
   padding: 24px;
   border: 0; border-radius: 18px;
   background: var(--modal-bg); color: var(--modal-ink);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
+  box-shadow: var(--overlay-dialog-shadow);
 }
-dialog::backdrop { background: rgba(0, 0, 0, .5); }
+dialog::backdrop { background: var(--overlay-backdrop); }
 dialog h2 { margin: 0 0 16px; font-size: 18px; }
 dialog h3 {
   margin: 22px 0 10px;
@@ -286,7 +301,7 @@ dialog input[type="text"], dialog input[type="number"] {
   border: 1px solid var(--modal-line); border-radius: 10px;
   background: var(--modal-field); color: inherit; font: inherit;
 }
-dialog input[type="text"]:focus, dialog input[type="number"]:focus { outline: 2px solid #60a5fa; outline-offset: 1px; }
+dialog input[type="text"]:focus, dialog input[type="number"]:focus { outline: 2px solid var(--focus-ring-input); outline-offset: 1px; }
 dialog input[type="color"] {
   width: 48px; height: 36px; padding: 0;
   border: 1px solid var(--modal-line); border-radius: 8px;
@@ -307,7 +322,11 @@ dialog input[type="range"] { width: 100%; }
   font: inherit; cursor: pointer;
 }
 .btn:hover { background: var(--modal-btn-hover); }
-.btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
-.btn.primary:hover { background: #1d4ed8; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--white); }
+.btn.primary:hover { background: var(--accent-hover); }
 
 .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+body.locked #btn-edit,
+body.locked #btn-settings { display: none; }
+body.locked #btn-lock { background: var(--accent); color: var(--white); opacity: 1; }
