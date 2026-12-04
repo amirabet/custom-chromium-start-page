@@ -47,7 +47,7 @@
   "labelHint": "Without names, the grid becomes more compact. With a light background, choose a dark text color.",
   "apps": "Apps and web apps",
   "appWindow": "Open installed web apps in their app window",
-  "appWindowHint": "When enabled and the app supports link handling, Chrome may open it in the app window. This takes priority over \"Open links in a new tab\".",
+  "appWindowHint": "When enabled and the app supports link handling, Chrome may open it in the app window when links otherwise open in the current tab. \"Open links in a new tab\" takes priority.",
   "linksNewTab": "Open links in a new tab",
   "linksHint": "Unchecked: links open in the current tab. Checked: each link opens in a new tab.",
   "backup": "Backup",

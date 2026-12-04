@@ -318,14 +318,15 @@ function createTile(item) {
       openItemDialog(item);
       return;
     }
-    // Con "abrir webapps en ventana" dejamos el clic nativo: Chrome usa la ventana de la app
-    // si esa app tiene activada la captura de enlaces.
-    if (state.settings.openAppsInWindow && /^https?:/i.test(item.url)) return;
-    // La apertura en pestaña nueva es configurable; por defecto conserva el comportamiento actual.
+    // La opción de pestaña nueva es explícita y prevalece sobre la apertura en ventana de app.
     if (state.settings.openLinksInNewTab) {
       e.preventDefault();
       chrome.tabs.create({ url: item.url });
+      return;
     }
+    // Si no se solicita una pestaña nueva, dejamos el clic nativo para que Chrome pueda
+    // abrir la webapp en su ventana cuando esa app tenga activada la captura de enlaces.
+    if (state.settings.openAppsInWindow && /^https?:/i.test(item.url)) return;
   });
 
   link.setAttribute('aria-label', item.title); // el nombre sigue disponible aunque el texto esté oculto

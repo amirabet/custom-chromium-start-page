@@ -49,7 +49,7 @@
   "labelShadowColor": "Color de l'ombra",
   "apps": "Aplicacions i aplicacions web",
   "appWindow": "Obre les aplicacions web instal·lades a la seva finestra d'aplicació",
-  "appWindowHint": "Quan està activa i l'aplicació admet la gestió d'enllaços, Chrome pot obrir-la a la seva finestra d'aplicació. Aquesta opció té prioritat sobre \"Obre els enllaços en una pestanya nova\".",
+  "appWindowHint": "Quan està activa i l'aplicació admet la gestió d'enllaços, Chrome pot obrir-la a la seva finestra si els enllaços s'obririen a la pestanya actual. \"Obre els enllaços en una pestanya nova\" té prioritat.",
   "linksNewTab": "Obre els enllaços en una pestanya nova",
   "linksHint": "Sense marcar: els enllaços s'obren a la pestanya actual. Marcat: cada enllaç s'obre en una pestanya nova.",
   "backup": "Còpia de seguretat",

@@ -49,7 +49,7 @@
   "labelShadowColor": "Color de la sombra",
   "apps": "Apps y webapps",
   "appWindow": "Abrir las webapps instaladas en su ventana de app",
-  "appWindowHint": "Cuando está activa y la app admite captura de enlaces, Chrome puede abrirla en su ventana de app. Esta opción tiene prioridad sobre \"Abrir los enlaces en una pestaña nueva\".",
+  "appWindowHint": "Cuando está activa y la app admite captura de enlaces, Chrome puede abrirla en su ventana de app si los enlaces se abrirían en la pestaña actual. \"Abrir los enlaces en una pestaña nueva\" tiene prioridad.",
   "linksNewTab": "Abrir los enlaces en una pestaña nueva",
   "linksHint": "Desmarcado: los enlaces se abren en la pestaña actual. Marcado: cada enlace se abre en una pestaña nueva.",
   "backup": "Copia de seguridad",
