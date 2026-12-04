@@ -43,6 +43,8 @@
   "showLabels": "Mostra els noms sota les icones",
   "labelColor": "Color del text (blanc per defecte)",
   "labelHint": "Sense noms, la quadrícula es compacta. Si fas servir un fons clar, tria un color de text fosc.",
+  "labelShadowEnabled": "Usar ombra al text",
+  "labelShadowColor": "Color de l'ombra",
   "apps": "Aplicacions i aplicacions web",
   "appWindow": "Obre les aplicacions web instal·lades a la seva finestra d'aplicació",
   "appWindowHint": "Quan està activa i l'aplicació admet la gestió d'enllaços, Chrome pot obrir-la a la seva finestra d'aplicació. Aquesta opció té prioritat sobre \"Obre els enllaços en una pestanya nova\".",

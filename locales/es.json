@@ -43,6 +43,8 @@
   "showLabels": "Mostrar el nombre bajo los iconos",
   "labelColor": "Color del texto (blanco por defecto)",
   "labelHint": "Sin nombres, la cuadrícula se compacta. Si usas un fondo claro, elige un color de texto oscuro.",
+  "labelShadowEnabled": "Usar sombra en el texto",
+  "labelShadowColor": "Color de la sombra",
   "apps": "Apps y webapps",
   "appWindow": "Abrir las webapps instaladas en su ventana de app",
   "appWindowHint": "Cuando está activa y la app admite captura de enlaces, Chrome puede abrirla en su ventana de app. Esta opción tiene prioridad sobre \"Abrir los enlaces en una pestaña nueva\".",

@@ -59,5 +59,7 @@
   "replaceConfig": "The current configuration will be replaced with {summary} from the file. Continue?",
   "invalidUrl": "Enter a valid URL (http or https).",
   "imageError": "The image could not be loaded.",
-  "delete": "Delete"
+  "delete": "Delete",
+  "labelShadowEnabled": "Use text shadow",
+  "labelShadowColor": "Shadow color"
 }

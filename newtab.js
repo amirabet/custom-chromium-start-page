@@ -14,14 +14,16 @@ const DEFAULT_SETTINGS = {
   bgImage: '', // URL o data URL (base64) si es un archivo local
   bgDim: 30, // intensidad de la capa de color sobre la imagen (0–100)
   bgDimColor: '#000000', // color de esa capa
-  focusSearch: true, // mover el foco de la barra de direcciones al buscador
+  focusSearch: false, // mover el foco de la barra de direcciones al buscador
   gridCols: 8,
   gridRows: 4,
   openAppsInWindow: false,
-  openLinksInNewTab: true, // abrir los accesos en una pestaña nueva o en la misma
+  openLinksInNewTab: false, // abrir los accesos en una pestaña nueva o en la misma
   lockMode: false, // bloquea edición, ajustes y desplazamiento de iconos
   showLabels: true,
   labelColor: '#ffffff',
+  labelShadowEnabled: false,
+  labelShadowColor: '#000000',
   language: 'en',
 };
 
@@ -142,13 +144,17 @@ function applyBackground() {
   document.body.classList.toggle('bg-light', lightBackground);
 }
 
-// Texto bajo los iconos: mostrar/ocultar y color (blanco por defecto)
+// Texto bajo los iconos: mostrar/ocultar, color y sombra
 function applyLabels() {
-  const { showLabels, labelColor } = state.settings;
+  const { showLabels, labelColor, labelShadowEnabled, labelShadowColor } = state.settings;
   grid.classList.toggle('no-labels', !showLabels);
   document.body.style.setProperty('--label-color', labelColor);
-  // Sombra suave solo si el texto es claro, para que se lea sobre fondos variados
-  document.body.style.setProperty('--label-shadow', luminance(labelColor) > 0.6 ? '0 1px 3px rgba(0, 0, 0, .6)' : 'none');
+  document.body.style.setProperty(
+    '--label-shadow',
+    showLabels && labelShadowEnabled
+      ? `0 1px 3px ${labelShadowColor}`
+      : 'none',
+  );
 }
 
 function luminance(hex) {
@@ -546,8 +552,8 @@ function sanitizeSettings(raw) {
   if (typeof raw.focusSearch === 'boolean') s.focusSearch = raw.focusSearch;
   if (typeof raw.showLabels === 'boolean') s.showLabels = raw.showLabels;
   if (typeof raw.labelColor === 'string' && /^#[0-9a-f]{6}$/i.test(raw.labelColor)) s.labelColor = raw.labelColor;
-  s.gridCols = clampNumber(raw.gridCols, 3, MAX_COLS, s.gridCols);
-  s.gridRows = clampNumber(raw.gridRows, 1, 12, s.gridRows);
+  if (typeof raw.labelShadowEnabled === 'boolean') s.labelShadowEnabled = raw.labelShadowEnabled;
+  if (typeof raw.labelShadowColor === 'string' && /^#[0-9a-f]{6}$/i.test(raw.labelShadowColor)) s.labelShadowColor = raw.labelShadowColor;
   if (typeof raw.openAppsInWindow === 'boolean') s.openAppsInWindow = raw.openAppsInWindow;
   if (typeof raw.openLinksInNewTab === 'boolean') s.openLinksInNewTab = raw.openLinksInNewTab;
   if (typeof raw.lockMode === 'boolean') s.lockMode = raw.lockMode;
@@ -624,6 +630,10 @@ function syncSettingsUI() {
   $('#s-labels').checked = s.showLabels;
   $('#s-label-color').value = s.labelColor;
   $('#s-label-color').disabled = !s.showLabels;
+  $('#s-label-shadow-enabled').checked = s.labelShadowEnabled;
+  $('#s-label-shadow-color').value = s.labelShadowColor;
+  $('#s-label-shadow-enabled').disabled = !s.showLabels;
+  $('#s-label-shadow-color').disabled = !s.showLabels || !s.labelShadowEnabled;
   $('#s-imgurl').value = s.bgImage && !s.bgImage.startsWith('data:') ? s.bgImage : '';
   $('#grp-image').hidden = s.bgType !== 'image';
   $('#s-cols').value = s.gridCols;
@@ -702,6 +712,8 @@ function bindSettings() {
   $('#s-labels').addEventListener('change', (e) => {
     state.settings.showLabels = e.target.checked;
     $('#s-label-color').disabled = !e.target.checked;
+    $('#s-label-shadow-enabled').disabled = !e.target.checked;
+    $('#s-label-shadow-color').disabled = !e.target.checked || !state.settings.labelShadowEnabled;
     applyLabels();
     saveSettings();
   });
@@ -710,6 +722,18 @@ function bindSettings() {
     applyLabels();
   });
   $('#s-label-color').addEventListener('change', () => saveSettings());
+
+  $('#s-label-shadow-enabled').addEventListener('change', (e) => {
+    state.settings.labelShadowEnabled = e.target.checked;
+    $('#s-label-shadow-color').disabled = !e.target.checked;
+    applyLabels();
+    saveSettings();
+  });
+  $('#s-label-shadow-color').addEventListener('input', (e) => {
+    state.settings.labelShadowColor = e.target.value;
+    applyLabels();
+  });
+  $('#s-label-shadow-color').addEventListener('change', () => saveSettings());
 
   $('#s-file').addEventListener('change', async (e) => {
     const file = e.target.files[0];
