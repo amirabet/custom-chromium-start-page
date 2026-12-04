@@ -26,6 +26,8 @@
   "dark": "Oscuro",
   "light": "Claro",
   "themeHint": "Afecta al buscador, las cajas de los iconos, el botón de ajustes y esta ventana.",
+  "accentColor": "Color de acento",
+  "unsetAccent": "Quitar",
   "background": "Fondo",
   "color": "Color",
   "image": "Imagen",

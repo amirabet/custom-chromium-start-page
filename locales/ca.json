@@ -26,6 +26,8 @@
   "dark": "Fosc",
   "light": "Clar",
   "themeHint": "Afecta la cerca, les caixes de les icones, el botó de configuració i aquesta finestra.",
+  "accentColor": "Color d'accent",
+  "unsetAccent": "Suprimeix",
   "background": "Fons",
   "color": "Color",
   "image": "Imatge",

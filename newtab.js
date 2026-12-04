@@ -24,6 +24,7 @@ const DEFAULT_SETTINGS = {
   labelColor: '#ffffff',
   labelShadowEnabled: false,
   labelShadowColor: '#000000',
+  accentColor: '',
   language: 'en',
 };
 
@@ -124,8 +125,32 @@ async function redirectToChromeNtp() {
 /* Tema y fondo                                                        */
 /* ------------------------------------------------------------------ */
 
+function hexRgb(hex) {
+  const value = parseInt(hex.slice(1), 16);
+  return { r: (value >> 16) & 255, g: (value >> 8) & 255, b: value & 255 };
+}
+
 function applyTheme() {
   document.documentElement.dataset.theme = state.settings.theme === 'light' ? 'light' : 'dark';
+  const accent = state.settings.accentColor;
+  if (/^#[0-9a-f]{6}$/i.test(accent || '')) {
+    const { r, g, b } = hexRgb(accent);
+    document.documentElement.style.setProperty('--accent', `rgba(${r}, ${g}, ${b}, .72)`);
+    document.documentElement.style.setProperty('--accent-hover', `rgba(${r}, ${g}, ${b}, .88)`);
+    document.documentElement.style.setProperty('--surface', `rgba(${r}, ${g}, ${b}, .18)`);
+    document.documentElement.style.setProperty('--surface-focus', `rgba(${r}, ${g}, ${b}, .30)`);
+    document.documentElement.style.setProperty('--surface-line', `rgba(${r}, ${g}, ${b}, .32)`);
+    document.documentElement.style.setProperty('--surface-line-focus', `rgba(${r}, ${g}, ${b}, .72)`);
+    document.documentElement.style.setProperty('--ui-hover', `rgba(${r}, ${g}, ${b}, .24)`);
+    document.documentElement.style.setProperty('--surface-shadow', `0 8px 28px rgba(${r}, ${g}, ${b}, .22), 0 0 18px rgba(${r}, ${g}, ${b}, .12)`);
+    document.documentElement.style.setProperty('--accent-glow', `rgba(${r}, ${g}, ${b}, .24)`);
+    document.documentElement.style.setProperty('--accent-shadow', `0 0 22px rgba(${r}, ${g}, ${b}, .42), 0 6px 20px rgba(${r}, ${g}, ${b}, .18)`);
+  } else {
+    for (const property of [
+      '--accent', '--accent-hover', '--surface', '--surface-focus', '--surface-line',
+      '--surface-line-focus', '--ui-hover', '--surface-shadow',
+    ]) document.documentElement.style.removeProperty(property);
+  }
 }
 
 function applyBackground() {
@@ -573,6 +598,7 @@ function sanitizeSettings(raw) {
   if (typeof raw.labelColor === 'string' && /^#[0-9a-f]{6}$/i.test(raw.labelColor)) s.labelColor = raw.labelColor;
   if (typeof raw.labelShadowEnabled === 'boolean') s.labelShadowEnabled = raw.labelShadowEnabled;
   if (typeof raw.labelShadowColor === 'string' && /^#[0-9a-f]{6}$/i.test(raw.labelShadowColor)) s.labelShadowColor = raw.labelShadowColor;
+  if (typeof raw.accentColor === 'string' && (raw.accentColor === '' || /^#[0-9a-f]{6}$/i.test(raw.accentColor))) s.accentColor = raw.accentColor;
   s.gridCols = clampNumber(raw.gridCols, 3, MAX_COLS, s.gridCols);
   s.gridRows = clampNumber(raw.gridRows, 1, 12, s.gridRows);
   if (typeof raw.openAppsInWindow === 'boolean') s.openAppsInWindow = raw.openAppsInWindow;
@@ -681,6 +707,7 @@ function syncSettingsUI() {
   $('#s-appwin').checked = s.openAppsInWindow;
   $('#s-links-newtab').checked = s.openLinksInNewTab;
   $('#s-language').value = s.language;
+  $('#s-accent-color').value = /^#[0-9a-f]{6}$/i.test(s.accentColor) ? s.accentColor : '#404040';
 }
 
 function bindGridSizeInput(selector, key, min, max) {
@@ -805,6 +832,18 @@ function bindSettings() {
     if (!availableLocales.includes(e.target.value)) return;
     state.settings.language = e.target.value;
     await loadLocale(state.settings.language);
+    saveSettings();
+  });
+
+  $('#s-accent-color').addEventListener('input', (e) => {
+    state.settings.accentColor = e.target.value;
+    applyTheme();
+  });
+  $('#s-accent-color').addEventListener('change', () => saveSettings());
+  $('#s-accent-clear').addEventListener('click', () => {
+    state.settings.accentColor = '';
+    applyTheme();
+    syncSettingsUI();
     saveSettings();
   });
 }

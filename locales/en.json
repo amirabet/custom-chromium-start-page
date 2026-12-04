@@ -26,6 +26,8 @@
   "dark": "Dark",
   "light": "Light",
   "themeHint": "Affects the search field, icon boxes, settings button, and this window.",
+  "accentColor": "Accent color",
+  "unsetAccent": "Unset",
   "background": "Background",
   "color": "Color",
   "image": "Image",
