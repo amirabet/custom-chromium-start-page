@@ -14,7 +14,7 @@
 
   <main>
     <form id="search-form" class="search" role="search">
-      <button type="submit" title="Buscar" aria-label="Buscar">
+      <button type="submit" data-i18n-title="search" data-i18n-aria="search" title="Buscar" aria-label="Buscar">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
           <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M21 21l-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z"/>
         </svg>
@@ -57,15 +57,15 @@
     <form id="form-item">
       <h2 id="item-heading">Añadir acceso</h2>
       <label class="field">
-        <span>Nombre</span>
+        <span data-i18n="name">Nombre</span>
         <input id="f-title" type="text" maxlength="60" placeholder="Gmail" autocomplete="off">
       </label>
       <label class="field">
-        <span>URL</span>
+        <span data-i18n="url">URL</span>
         <input id="f-url" type="text" inputmode="url" placeholder="https://mail.google.com" autocomplete="off" required>
       </label>
       <label class="field">
-        <span>URL del icono (opcional)</span>
+        <span data-i18n="iconUrl">URL del icono (opcional)</span>
         <input id="f-icon" type="text" placeholder="Vacío = icono del propio sitio" autocomplete="off">
       </label>
       <div class="dialog-actions">
@@ -77,117 +77,125 @@
 
   <!-- Ajustes -->
   <dialog id="dlg-settings">
-    <h2>Ajustes</h2>
+    <h2 data-i18n="settings">Ajustes</h2>
+
+    <section>
+      <h3 data-i18n="language">Idioma</h3>
+      <label class="field">
+        <span data-i18n="language">Idioma</span>
+        <select id="s-language"></select>
+      </label>
+    </section>
 
     <section>
       <label class="row">
         <input type="checkbox" id="s-always">
-        <span>Usar como página de nueva pestaña</span>
+        <span data-i18n="alwaysNewTab">Usar como página de nueva pestaña</span>
       </label>
-      <p class="hint">Si lo desactivas, las pestañas nuevas vuelven a la página normal de Chrome. Podrás abrir esta página pulsando el icono de la extensión.</p>
+      <p class="hint" data-i18n="alwaysHint">Si lo desactivas, las pestañas nuevas vuelven a la página normal de Chrome. Podrás abrir esta página pulsando el icono de la extensión.</p>
 
       <label class="row" style="margin-top: 14px">
         <input type="checkbox" id="s-focus">
-        <span>Enfocar el buscador al abrir la pestaña</span>
+        <span data-i18n="focusSearch">Enfocar el buscador al abrir la pestaña</span>
       </label>
-      <p class="hint">Chrome y Edge dejan el cursor en la barra de direcciones al abrir una pestaña nueva. Para evitarlo, esta página se recarga una vez al abrirse, y la barra de direcciones muestra la dirección de la extensión en lugar de quedar vacía.</p>
+      <p class="hint" data-i18n="focusHint">Chrome y Edge dejan el cursor en la barra de direcciones al abrir una pestaña nueva. Para evitarlo, esta página se recarga una vez al abrirse, y la barra de direcciones muestra la dirección de la extensión en lugar de quedar vacía.</p>
     </section>
 
     <section>
-      <h3>Tema</h3>
+      <h3 data-i18n="theme">Tema</h3>
       <div class="seg">
-        <label class="row"><input type="radio" name="theme" value="dark"> <span>Oscuro</span></label>
-        <label class="row"><input type="radio" name="theme" value="light"> <span>Claro</span></label>
+        <label class="row"><input type="radio" name="theme" value="dark"> <span data-i18n="dark">Oscuro</span></label>
+        <label class="row"><input type="radio" name="theme" value="light"> <span data-i18n="light">Claro</span></label>
       </div>
-      <p class="hint">Afecta al buscador, las cajas de los iconos, el botón de ajustes y esta ventana.</p>
+      <p class="hint" data-i18n="themeHint">Afecta al buscador, las cajas de los iconos, el botón de ajustes y esta ventana.</p>
     </section>
 
     <section>
-      <h3>Fondo</h3>
+      <h3 data-i18n="background">Fondo</h3>
       <div class="seg">
-        <label class="row"><input type="radio" name="bgType" value="color"> <span>Color</span></label>
-        <label class="row"><input type="radio" name="bgType" value="image"> <span>Imagen</span></label>
+        <label class="row"><input type="radio" name="bgType" value="color"> <span data-i18n="color">Color</span></label>
+        <label class="row"><input type="radio" name="bgType" value="image"> <span data-i18n="image">Imagen</span></label>
       </div>
 
       <div class="row" style="margin-bottom: 12px">
-        <input type="color" id="s-color" aria-label="Color de fondo">
-        <span class="hint" style="margin:0">Color de fondo</span>
+        <input type="color" id="s-color" data-i18n-aria="backgroundColor" aria-label="Color de fondo">
+        <span class="hint" style="margin:0" data-i18n="backgroundColor">Color de fondo</span>
       </div>
 
       <div id="grp-image">
         <div class="row" style="margin-bottom: 10px">
-          <label class="btn">Subir imagen…<input type="file" id="s-file" accept="image/*" hidden></label>
-          <button type="button" class="btn" id="s-clear">Quitar imagen</button>
+          <label class="btn"><span data-i18n="uploadImage">Subir imagen…</span><input type="file" id="s-file" accept="image/*" hidden></label>
+          <button type="button" class="btn" id="s-clear" data-i18n="clearImage">Quitar imagen</button>
         </div>
         <label class="field">
-          <span>…o pega la URL de una imagen</span>
+          <span data-i18n="imageUrl">…o pega la URL de una imagen</span>
           <input id="s-imgurl" type="text" placeholder="https://…" autocomplete="off">
         </label>
         <div class="row" style="margin-bottom: 12px">
-          <input type="color" id="s-dim-color" aria-label="Color de la capa sobre la imagen">
-          <span class="hint" style="margin:0">Color de la capa sobre la imagen</span>
+          <input type="color" id="s-dim-color" data-i18n-aria="layerColor" aria-label="Color de la capa sobre la imagen">
+          <span class="hint" style="margin:0" data-i18n="layerColor">Color de la capa sobre la imagen</span>
         </div>
         <label class="field">
-          <span>Intensidad de la capa</span>
+          <span data-i18n="layerIntensity">Intensidad de la capa</span>
           <input id="s-dim" type="range" min="0" max="100" step="5">
         </label>
       </div>
     </section>
 
     <section>
-      <h3>Cuadrícula</h3>
+      <h3 data-i18n="gridTitle">Cuadrícula</h3>
       <div class="row-fields">
         <label class="field">
-          <span>Columnas</span>
+          <span data-i18n="columns">Columnas</span>
           <input id="s-cols" type="number" min="3" max="14">
         </label>
         <label class="field">
-          <span>Filas mínimas</span>
+          <span data-i18n="rows">Filas mínimas</span>
           <input id="s-rows" type="number" min="1" max="12">
         </label>
       </div>
-      <p class="hint">Arrastra los iconos a cualquier casilla y deja huecos para separar grupos. Siempre queda una fila libre bajo el último icono, y las columnas no bajan de la que ocupe tu icono más a la derecha.</p>
+      <p class="hint" data-i18n="gridHint">Arrastra los iconos a cualquier casilla y deja huecos para separar grupos. Siempre queda una fila libre bajo el último icono, y las columnas no bajan de la que ocupe tu icono más a la derecha.</p>
     </section>
 
     <section>
-      <h3>Texto de los iconos</h3>
+      <h3 data-i18n="iconText">Texto de los iconos</h3>
       <label class="row">
         <input type="checkbox" id="s-labels">
-        <span>Mostrar el nombre bajo los iconos</span>
+        <span data-i18n="showLabels">Mostrar el nombre bajo los iconos</span>
       </label>
       <div class="row" style="margin-top: 12px; cursor: default">
-        <input type="color" id="s-label-color" aria-label="Color del texto de los iconos">
-        <span class="hint" style="margin:0">Color del texto (blanco por defecto)</span>
+        <input type="color" id="s-label-color" data-i18n-aria="labelColor" aria-label="Color del texto de los iconos">
+        <span class="hint" style="margin:0" data-i18n="labelColor">Color del texto (blanco por defecto)</span>
       </div>
-      <p class="hint">Sin nombres, la cuadrícula se compacta. Si usas un fondo claro, elige un color de texto oscuro.</p>
+      <p class="hint" data-i18n="labelHint">Sin nombres, la cuadrícula se compacta. Si usas un fondo claro, elige un color de texto oscuro.</p>
     </section>
 
     <section>
-      <h3>Apps y webapps</h3>
+      <h3 data-i18n="apps">Apps y webapps</h3>
       <label class="row">
         <input type="checkbox" id="s-appwin">
-        <span>Abrir las webapps instaladas en su ventana de app</span>
+        <span data-i18n="appWindow">Abrir las webapps instaladas en su ventana de app</span>
       </label>
-      <p class="hint">Cuando está activa y la app admite captura de enlaces, Chrome puede abrirla en su ventana de app. Esta opción tiene prioridad sobre «Abrir los enlaces en una pestaña nueva».</p>
+      <p class="hint" data-i18n="appWindowHint">Cuando está activa y la app admite captura de enlaces, Chrome puede abrirla en su ventana de app. Esta opción tiene prioridad sobre «Abrir los enlaces en una pestaña nueva».</p>
 
       <label class="row">
         <input type="checkbox" id="s-links-newtab">
-        <span>Abrir los enlaces en una pestaña nueva</span>
+        <span data-i18n="linksNewTab">Abrir los enlaces en una pestaña nueva</span>
       </label>
-      <p class="hint">Desmarcado: los enlaces se abren en la pestaña actual. Marcado: cada enlace se abre en una pestaña nueva.</p>
+      <p class="hint" data-i18n="linksHint">Desmarcado: los enlaces se abren en la pestaña actual. Marcado: cada enlace se abre en una pestaña nueva.</p>
     </section>
 
     <section>
-      <h3>Copia de seguridad</h3>
+      <h3 data-i18n="backup">Copia de seguridad</h3>
       <div class="row" style="cursor: default">
-        <button type="button" class="btn" id="s-export">Exportar JSON</button>
-        <label class="btn">Importar JSON…<input type="file" id="s-import-file" accept="application/json,.json" hidden></label>
+        <button type="button" class="btn" id="s-export" data-i18n="export">Exportar JSON</button>
+        <label class="btn"><span data-i18n="import">Importar JSON…</span><input type="file" id="s-import-file" accept="application/json,.json" hidden></label>
       </div>
-      <p class="hint">El archivo incluye los ajustes, los accesos directos con su posición y la imagen de fondo (si es un archivo local, se guarda dentro del JSON en base64). Al importar se reemplaza la configuración actual.</p>
+      <p class="hint" data-i18n="backupHint">El archivo incluye los ajustes, los accesos directos con su posición y la imagen de fondo (si es un archivo local, se guarda dentro del JSON en base64). Al importar se reemplaza la configuración actual.</p>
     </section>
 
     <div class="dialog-actions">
-      <button type="button" class="btn primary" id="s-close">Cerrar</button>
+      <button type="button" class="btn primary" id="s-close" data-i18n="close">Cerrar</button>
     </div>
   </dialog>
 

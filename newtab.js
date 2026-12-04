@@ -22,6 +22,7 @@ const DEFAULT_SETTINGS = {
   lockMode: false, // bloquea edición, ajustes y desplazamiento de iconos
   showLabels: true,
   labelColor: '#ffffff',
+  language: 'en',
 };
 
 const DEFAULT_ITEMS = [
@@ -84,6 +85,9 @@ async function init() {
   }
   // Los iconos sin casilla (versiones anteriores) se colocan en orden.
   if (normalizePositions()) await saveItems();
+
+  await discoverLocales();
+  await loadLocale(state.settings.language);
 
   applyTheme();
   applyBackground();
@@ -177,9 +181,9 @@ function setLockMode(on, save = true) {
 
   document.body.classList.toggle('locked', on);
   const button = $('#btn-lock');
-  button.setAttribute('aria-pressed', String(on));
-  button.setAttribute('aria-label', on ? 'Desactivar bloqueo' : 'Activar bloqueo');
-  button.title = on ? 'Desactivar bloqueo' : 'Activar bloqueo';
+  const lockLabel = on ? t('deactivateLock') : t('activateLock');
+  button.setAttribute('aria-label', lockLabel);
+  button.title = lockLabel;
 
   for (const tile of grid.querySelectorAll('.tile')) tile.draggable = !on;
   if (dlgSettings.open) dlgSettings.close();
@@ -192,7 +196,7 @@ function setEditMode(on) {
   editMode = on;
   document.body.classList.toggle('editing', on);
   const button = $('#btn-edit');
-  const label = on ? 'Salir del modo edición' : 'Modo edición';
+  const label = on ? t('exitEditMode') : t('editMode');
   button.setAttribute('aria-pressed', String(on));
   button.setAttribute('aria-label', label);
   button.title = label;
@@ -307,8 +311,8 @@ function createTile(item) {
   const actions = el(
     'div',
     { className: 'actions' },
-    actionButton('✎', 'Editar', () => openItemDialog(item)),
-    actionButton('✕', 'Eliminar', () => deleteItem(item)),
+    actionButton('✎', t('itemHeadingEdit'), () => openItemDialog(item)),
+    actionButton('✕', t('delete'), () => deleteItem(item)),
   );
 
   tile.append(link, actions);
@@ -394,7 +398,7 @@ function openItemDialog(item = null, cell = null) {
 }
 
 async function deleteItem(item) {
-  if (!confirm(`¿Eliminar «${item.title}»?`)) return;
+  if (!confirm(t('deleteItem', { title: item.title }))) return;
   state.items = state.items.filter((i) => i.id !== item.id);
   render();
   await saveItems();
@@ -408,7 +412,7 @@ function bindItemDialog() {
     e.preventDefault();
     const url = normalizeUrl(fUrl.value);
     if (!url) {
-      fUrl.setCustomValidity('Introduce una URL válida (http, https o chrome).');
+      fUrl.setCustomValidity(t('invalidUrl'));
       fUrl.reportValidity();
       return;
     }
@@ -547,6 +551,8 @@ function sanitizeSettings(raw) {
   if (typeof raw.openAppsInWindow === 'boolean') s.openAppsInWindow = raw.openAppsInWindow;
   if (typeof raw.openLinksInNewTab === 'boolean') s.openLinksInNewTab = raw.openLinksInNewTab;
   if (typeof raw.lockMode === 'boolean') s.lockMode = raw.lockMode;
+  if (raw.language === 'es' || raw.language === 'en') s.language = raw.language;
+  if (typeof raw.language === 'string' && /^[a-z]{2}(?:-[A-Z]{2})?$/.test(raw.language)) s.language = raw.language;
   return s;
 }
 
@@ -575,20 +581,20 @@ async function importConfig(file) {
   try {
     data = JSON.parse(await file.text());
   } catch {
-    alert('El archivo no es un JSON válido.');
+    alert(t('invalidJson'));
     return;
   }
   const hasItems = data && Array.isArray(data.items);
   const hasSettings = data && typeof data.settings === 'object' && data.settings !== null;
   if (!hasItems && !hasSettings) {
-    alert('El archivo no parece una configuración de esta extensión.');
+    alert(t('invalidConfig'));
     return;
   }
 
   const items = hasItems ? sanitizeItems(data.items) : null;
   const settings = hasSettings ? sanitizeSettings(data.settings) : null;
   const summary = [items ? `${items.length} accesos directos` : null, settings ? 'los ajustes' : null].filter(Boolean).join(' y ');
-  if (!confirm(`Se reemplazará la configuración actual por ${summary} del archivo. ¿Continuar?`)) return;
+  if (!confirm(t('replaceConfig', { summary }))) return;
 
   if (settings) state.settings = settings;
   if (items) state.items = items;
@@ -624,6 +630,7 @@ function syncSettingsUI() {
   $('#s-rows').value = s.gridRows;
   $('#s-appwin').checked = s.openAppsInWindow;
   $('#s-links-newtab').checked = s.openLinksInNewTab;
+  $('#s-language').value = s.language;
 }
 
 function bindGridSizeInput(selector, key, min, max) {
@@ -715,7 +722,7 @@ function bindSettings() {
       syncSettingsUI();
       await saveSettings();
     } catch {
-      alert('No se ha podido cargar esa imagen.');
+      alert(t('imageError'));
     }
   });
 
@@ -756,6 +763,13 @@ function bindSettings() {
     e.target.value = '';
     if (file) await importConfig(file);
   });
+
+  $('#s-language').addEventListener('change', async (e) => {
+    if (!availableLocales.includes(e.target.value)) return;
+    state.settings.language = e.target.value;
+    await loadLocale(state.settings.language);
+    saveSettings();
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -780,4 +794,100 @@ function bindUI() {
   bindItemDialog();
   bindSettings();
   $('#btn-lock').addEventListener('click', () => setLockMode(!state.settings.lockMode));
+}
+
+let translations = {};
+let fallbackTranslations = {};
+
+async function loadLocale(locale) {
+  const safeLocale = availableLocales.includes(locale) ? locale : (availableLocales.includes('en') ? 'en' : availableLocales[0]);
+  if (!safeLocale) return;
+
+  const load = async (code) => {
+    const url = chrome.runtime.getURL(`locales/${code}.json`);
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Could not load locale ${code}`);
+    return response.json();
+  };
+
+  try {
+    fallbackTranslations = await load('en').catch(() => ({}));
+    translations = safeLocale === 'en' ? fallbackTranslations : await load(safeLocale).catch(() => fallbackTranslations);
+  } catch {
+    fallbackTranslations = {};
+    translations = {};
+  }
+  applyLanguage();
+}
+
+let availableLocales = [];
+
+async function discoverLocales() {
+  const indexUrl = chrome.runtime.getURL('locales/index.json');
+  const response = await fetch(indexUrl);
+  if (!response.ok) return;
+  const codes = await response.json();
+
+  const select = $('#s-language');
+  select.replaceChildren();
+  availableLocales = [];
+
+  for (const code of codes) {
+    try {
+      const localeResponse = await fetch(chrome.runtime.getURL(`locales/${code}.json`));
+      if (!localeResponse.ok) continue;
+      const locale = await localeResponse.json();
+      if (typeof locale.languageName !== 'string') continue;
+
+      const option = document.createElement('option');
+      option.value = code;
+      option.textContent = locale.languageName;
+      select.append(option);
+      availableLocales.push(code);
+    } catch {
+      // Skip locales that cannot be loaded.
+    }
+  }
+
+  if (!availableLocales.includes(state.settings.language)) {
+    state.settings.language = availableLocales.includes('en') ? 'en' : availableLocales[0];
+  }
+  select.value = state.settings.language;
+}
+
+const t = (key, values = {}) => {
+  let text = translations[key] ?? fallbackTranslations[key] ?? key;
+  for (const [name, value] of Object.entries(values)) text = text.replaceAll(`{${name}}`, value);
+  return text;
+};
+
+function applyLanguage() {
+  document.documentElement.lang = state.settings.language;
+  document.title = t('pageTitle');
+  document.querySelectorAll('[data-i18n]').forEach((node) => {
+    node.textContent = t(node.dataset.i18n);
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach((node) => {
+    const text = t(node.dataset.i18nTitle);
+    node.title = text;
+  });
+  document.querySelectorAll('[data-i18n-aria]').forEach((node) => {
+    node.setAttribute('aria-label', t(node.dataset.i18nAria));
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((node) => {
+    node.placeholder = t(node.dataset.i18nPlaceholder);
+  });
+
+  const search = $('#q');
+  search.placeholder = t('searchPlaceholder');
+  search.setAttribute('aria-label', t('search'));
+  $('#grid').setAttribute('aria-label', t('grid'));
+  $('#item-heading').textContent = editingId ? t('itemHeadingEdit') : t('itemHeadingAdd');
+  $('#dlg-settings h2').textContent = t('settings');
+  $('#item-cancel').textContent = t('cancel');
+  $('#form-item button[type="submit"]').textContent = t('save');
+  $('#s-close').textContent = t('close');
+  $('#f-title').placeholder = 'Gmail';
+  $('#f-url').placeholder = 'https://mail.google.com';
+  $('#f-icon').placeholder = t('iconPlaceholder');
 }
