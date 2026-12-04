@@ -4,6 +4,8 @@
 
 **Languages:** English | [Español](README_es.md)
 
+**Install** from [Edge Complements](https://microsoftedge.microsoft.com/addons/detail/custom-chromium-start-pag/apacncjlankbnemfkfflnoeibgkpcihk)
+
 A customizable new tab page for Chromium-based browsers: color or image backgrounds with a color overlay,
 search, shortcuts in a grid with gaps, access and editing modes, light/dark themes, and JSON backup.
 
