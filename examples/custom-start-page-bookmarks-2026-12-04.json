@@ -1,0 +1,97 @@
+{
+  "format": "custom-chromium-start-page-bookmarks",
+  "version": 1,
+  "exportedAt": "2026-12-04T15:12:52.046Z",
+  "gridCols": 8,
+  "gridRows": 4,
+  "items": [
+    {
+      "id": "e7c670ed-a5f9-4bed-8d46-0f4761131270",
+      "icon": "",
+      "r": 0,
+      "c": 0,
+      "title": "Gmail",
+      "url": "https://mail.google.com/"
+    },
+    {
+      "id": "220832b1-fecf-4ca5-b7e0-7b1169b73eec",
+      "icon": "",
+      "r": 0,
+      "c": 3,
+      "title": "YouTube",
+      "url": "https://www.youtube.com/"
+    },
+    {
+      "id": "9e5109c4-3411-4635-a06d-115b6d2baf63",
+      "icon": "",
+      "r": 0,
+      "c": 1,
+      "title": "Google Calendar",
+      "url": "https://calendar.google.com/"
+    },
+    {
+      "id": "ab1e66c3-7c9d-4955-a81e-e3bc35df4968",
+      "title": "OpenCode",
+      "url": "https://opencode.ai/console",
+      "icon": "",
+      "r": 1,
+      "c": 7
+    },
+    {
+      "id": "f25e24a5-ec59-437f-8dd6-2ceca98fe402",
+      "title": "Gemini",
+      "url": "https://gemini.google.com/",
+      "icon": "",
+      "r": 1,
+      "c": 1
+    },
+    {
+      "id": "e6c69801-2150-4897-8b47-7300cb1fb567",
+      "title": "G Drive",
+      "url": "https://drive.google.com/",
+      "icon": "",
+      "r": 1,
+      "c": 0
+    },
+    {
+      "id": "2b2dbd72-e9b3-49eb-9ac0-cfbb7db81e9f",
+      "title": "Claude",
+      "url": "https://claude.ai/",
+      "icon": "",
+      "r": 0,
+      "c": 7
+    },
+    {
+      "id": "c3977aea-cbec-4617-bf47-5ecc25345231",
+      "title": "WhatsApp",
+      "url": "https://web.whatsapp.com/",
+      "icon": "",
+      "r": 0,
+      "c": 4
+    },
+    {
+      "id": "6e4c1391-e800-4922-92fc-b50d9e91c842",
+      "title": "Spotify",
+      "url": "https://open.spotify.com/intl-es",
+      "icon": "",
+      "r": 1,
+      "c": 4
+    },
+    {
+      "id": "f3dca301-8b56-4170-b93c-8feda46ee44e",
+      "title": "Github",
+      "url": "https://github.com/",
+      "icon": "",
+      "r": 0,
+      "c": 6
+    },
+    {
+      "id": "c4b175d9-4f53-4143-93b3-3517ee205a0e",
+      "title": "Notion",
+      "url": "https://www.notion.com/es-es",
+      "icon": "",
+      "r": 1,
+      "c": 3
+    }
+  ]
+}
