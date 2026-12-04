@@ -195,11 +195,23 @@
 
     <section>
       <h3 data-i18n="backup">Copia de seguridad</h3>
-      <div class="row" style="cursor: default">
-        <button type="button" class="btn" id="s-export" data-i18n="export">Exportar JSON</button>
-        <label class="btn"><span data-i18n="import">Importar JSON…</span><input type="file" id="s-import-file" accept="application/json,.json" hidden></label>
+      <div class="row-fields">
+        <div>
+          <span class="hint" style="display:block;margin:0 0 8px" data-i18n="extensionConfig">Configuración de la extensión</span>
+          <div class="row" style="cursor: default">
+            <button type="button" class="btn" id="s-export-config" data-i18n="exportConfig">Exportar configuración</button>
+            <label class="btn"><span data-i18n="importConfig">Importar configuración…</span><input type="file" id="s-import-config" accept="application/json,.json" hidden></label>
+          </div>
+        </div>
+        <div>
+          <span class="hint" style="display:block;margin:0 0 8px" data-i18n="bookmarks">Marcadores</span>
+          <div class="row" style="cursor: default">
+            <button type="button" class="btn" id="s-export-bookmarks" data-i18n="exportBookmarks">Exportar marcadores</button>
+            <label class="btn"><span data-i18n="importBookmarks">Importar marcadores…</span><input type="file" id="s-import-bookmarks" accept="application/json,.json" hidden></label>
+          </div>
+        </div>
       </div>
-      <p class="hint" data-i18n="backupHint">El archivo incluye los ajustes, los accesos directos con su posición y la imagen de fondo (si es un archivo local, se guarda dentro del JSON en base64). Al importar se reemplaza la configuración actual.</p>
+      <p class="hint" data-i18n="backupHint">La configuración incluye colores, tema y opciones. Los marcadores incluyen el tamaño de la cuadrícula y las posiciones de los iconos.</p>
     </section>
 
     <div class="dialog-actions">

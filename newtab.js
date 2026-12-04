@@ -513,24 +513,43 @@ function bindGrid() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Exportar / importar configuración (JSON)                            */
+/* Exportar / importar configuración y marcadores (JSON)                            */
 /* ------------------------------------------------------------------ */
 
-function exportConfig() {
-  const payload = {
-    format: EXPORT_FORMAT,
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    settings: state.settings, // incluye la imagen de fondo (URL o base64 si es un archivo local)
-    items: state.items, // accesos directos con su casilla (r = fila, c = columna)
-  };
+function downloadJson(payload, namePrefix) {
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
-  const link = el('a', { href: url, download: `custom-start-page-${new Date().toISOString().slice(0, 10)}.json` });
+  const link = el('a', {
+    href: url,
+    download: `${namePrefix}-${new Date().toISOString().slice(0, 10)}.json`,
+  });
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportExtensionConfig() {
+  const settings = { ...state.settings };
+  delete settings.gridCols;
+  delete settings.gridRows;
+  downloadJson({
+    format: `${EXPORT_FORMAT}-config`,
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    settings,
+  }, 'custom-start-page-config');
+}
+
+function exportBookmarks() {
+  downloadJson({
+    format: `${EXPORT_FORMAT}-bookmarks`,
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    gridCols: state.settings.gridCols,
+    gridRows: state.settings.gridRows,
+    items: state.items,
+  }, 'custom-start-page-bookmarks');
 }
 
 const isImageSource = (v) => typeof v === 'string' && (/^data:image\//i.test(v) || /^https?:\/\//i.test(v));
@@ -554,10 +573,11 @@ function sanitizeSettings(raw) {
   if (typeof raw.labelColor === 'string' && /^#[0-9a-f]{6}$/i.test(raw.labelColor)) s.labelColor = raw.labelColor;
   if (typeof raw.labelShadowEnabled === 'boolean') s.labelShadowEnabled = raw.labelShadowEnabled;
   if (typeof raw.labelShadowColor === 'string' && /^#[0-9a-f]{6}$/i.test(raw.labelShadowColor)) s.labelShadowColor = raw.labelShadowColor;
+  s.gridCols = clampNumber(raw.gridCols, 3, MAX_COLS, s.gridCols);
+  s.gridRows = clampNumber(raw.gridRows, 1, 12, s.gridRows);
   if (typeof raw.openAppsInWindow === 'boolean') s.openAppsInWindow = raw.openAppsInWindow;
   if (typeof raw.openLinksInNewTab === 'boolean') s.openLinksInNewTab = raw.openLinksInNewTab;
   if (typeof raw.lockMode === 'boolean') s.lockMode = raw.lockMode;
-  if (raw.language === 'es' || raw.language === 'en') s.language = raw.language;
   if (typeof raw.language === 'string' && /^[a-z]{2}(?:-[A-Z]{2})?$/.test(raw.language)) s.language = raw.language;
   return s;
 }
@@ -582,33 +602,53 @@ function sanitizeItems(raw) {
   return items;
 }
 
-async function importConfig(file) {
-  let data;
+async function readJsonFile(file) {
   try {
-    data = JSON.parse(await file.text());
+    return JSON.parse(await file.text());
   } catch {
     alert(t('invalidJson'));
-    return;
+    return null;
   }
-  const hasItems = data && Array.isArray(data.items);
-  const hasSettings = data && typeof data.settings === 'object' && data.settings !== null;
-  if (!hasItems && !hasSettings) {
-    alert(t('invalidConfig'));
-    return;
+}
+
+async function importExtensionConfig(file) {
+  const data = await readJsonFile(file);
+  if (!data || typeof data.settings !== 'object' || data.settings === null) {
+    // Accept legacy combined exports.
+    if (!data || typeof data.settings !== 'object' || data.settings === null) {
+      alert(t('invalidConfig'));
+      return;
+    }
   }
+  if (!confirm(t('replaceConfig', { summary: t('extensionConfig') }))) return;
 
-  const items = hasItems ? sanitizeItems(data.items) : null;
-  const settings = hasSettings ? sanitizeSettings(data.settings) : null;
-  const summary = [items ? `${items.length} accesos directos` : null, settings ? 'los ajustes' : null].filter(Boolean).join(' y ');
-  if (!confirm(t('replaceConfig', { summary }))) return;
-
-  if (settings) state.settings = settings;
-  if (items) state.items = items;
-  normalizePositions();
+  const gridCols = state.settings.gridCols;
+  const gridRows = state.settings.gridRows;
+  state.settings = sanitizeSettings(data.settings);
+  state.settings.gridCols = gridCols;
+  state.settings.gridRows = gridRows;
   applyTheme();
   applyBackground();
   applyLabels();
   setLockMode(state.settings.lockMode, false);
+  render();
+  syncSettingsUI();
+  await saveSettings();
+}
+
+async function importBookmarks(file) {
+  const data = await readJsonFile(file);
+  if (!data || !Array.isArray(data.items)) {
+    alert(t('invalidBookmarks'));
+    return;
+  }
+  const items = sanitizeItems(data.items);
+  if (!confirm(t('replaceConfig', { summary: `${items.length} ${t('bookmarks')}` }))) return;
+
+  state.items = items;
+  state.settings.gridCols = clampNumber(data.gridCols, 3, MAX_COLS, state.settings.gridCols);
+  state.settings.gridRows = clampNumber(data.gridRows, 1, 12, state.settings.gridRows);
+  normalizePositions();
   render();
   syncSettingsUI();
   await Promise.all([saveItems(), saveSettings()]);
@@ -662,15 +702,8 @@ function bindSettings() {
   $('#s-close').addEventListener('click', () => dlgSettings.close());
   dlgSettings.addEventListener('close', () => $('#btn-settings').setAttribute('aria-pressed', 'false'));
 
-  $('#s-always').addEventListener('change', (e) => {
-    state.settings.alwaysNewTab = e.target.checked;
-    saveSettings();
-  });
-
-  $('#s-focus').addEventListener('change', (e) => {
-    state.settings.focusSearch = e.target.checked;
-    saveSettings();
-  });
+  $('#s-always').addEventListener('change', (e) => { state.settings.alwaysNewTab = e.target.checked; saveSettings(); });
+  $('#s-focus').addEventListener('change', (e) => { state.settings.focusSearch = e.target.checked; saveSettings(); });
 
   document.querySelectorAll('input[name="theme"]').forEach((radio) =>
     radio.addEventListener('change', () => {
@@ -691,22 +724,11 @@ function bindSettings() {
     }),
   );
 
-  $('#s-color').addEventListener('input', (e) => {
-    state.settings.bgColor = e.target.value;
-    applyBackground();
-  });
+  $('#s-color').addEventListener('input', (e) => { state.settings.bgColor = e.target.value; applyBackground(); });
   $('#s-color').addEventListener('change', () => saveSettings());
-
-  $('#s-dim').addEventListener('input', (e) => {
-    state.settings.bgDim = Number(e.target.value);
-    applyBackground();
-  });
+  $('#s-dim').addEventListener('input', (e) => { state.settings.bgDim = Number(e.target.value); applyBackground(); });
   $('#s-dim').addEventListener('change', () => saveSettings());
-
-  $('#s-dim-color').addEventListener('input', (e) => {
-    state.settings.bgDimColor = e.target.value;
-    applyBackground();
-  });
+  $('#s-dim-color').addEventListener('input', (e) => { state.settings.bgDimColor = e.target.value; applyBackground(); });
   $('#s-dim-color').addEventListener('change', () => saveSettings());
 
   $('#s-labels').addEventListener('change', (e) => {
@@ -717,22 +739,15 @@ function bindSettings() {
     applyLabels();
     saveSettings();
   });
-  $('#s-label-color').addEventListener('input', (e) => {
-    state.settings.labelColor = e.target.value;
-    applyLabels();
-  });
+  $('#s-label-color').addEventListener('input', (e) => { state.settings.labelColor = e.target.value; applyLabels(); });
   $('#s-label-color').addEventListener('change', () => saveSettings());
-
   $('#s-label-shadow-enabled').addEventListener('change', (e) => {
     state.settings.labelShadowEnabled = e.target.checked;
     $('#s-label-shadow-color').disabled = !e.target.checked;
     applyLabels();
     saveSettings();
   });
-  $('#s-label-shadow-color').addEventListener('input', (e) => {
-    state.settings.labelShadowColor = e.target.value;
-    applyLabels();
-  });
+  $('#s-label-shadow-color').addEventListener('input', (e) => { state.settings.labelShadowColor = e.target.value; applyLabels(); });
   $('#s-label-shadow-color').addEventListener('change', () => saveSettings());
 
   $('#s-file').addEventListener('change', async (e) => {
@@ -770,22 +785,20 @@ function bindSettings() {
 
   bindGridSizeInput('#s-cols', 'gridCols', 3, MAX_COLS);
   bindGridSizeInput('#s-rows', 'gridRows', 1, 12);
+  $('#s-appwin').addEventListener('change', (e) => { state.settings.openAppsInWindow = e.target.checked; saveSettings(); });
+  $('#s-links-newtab').addEventListener('change', (e) => { state.settings.openLinksInNewTab = e.target.checked; saveSettings(); });
 
-  $('#s-appwin').addEventListener('change', (e) => {
-    state.settings.openAppsInWindow = e.target.checked;
-    saveSettings();
-  });
-
-  $('#s-links-newtab').addEventListener('change', (e) => {
-    state.settings.openLinksInNewTab = e.target.checked;
-    saveSettings();
-  });
-
-  $('#s-export').addEventListener('click', exportConfig);
-  $('#s-import-file').addEventListener('change', async (e) => {
+  $('#s-export-config').addEventListener('click', exportExtensionConfig);
+  $('#s-import-config').addEventListener('change', async (e) => {
     const file = e.target.files[0];
     e.target.value = '';
-    if (file) await importConfig(file);
+    if (file) await importExtensionConfig(file);
+  });
+  $('#s-export-bookmarks').addEventListener('click', exportBookmarks);
+  $('#s-import-bookmarks').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (file) await importBookmarks(file);
   });
 
   $('#s-language').addEventListener('change', async (e) => {
@@ -799,21 +812,15 @@ function bindSettings() {
 /* ------------------------------------------------------------------ */
 
 function bindUI() {
-  // Buscador: usa el motor de búsqueda predeterminado del navegador
   $('#search-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const text = $('#q').value.trim();
     if (text) chrome.search.query({ text, disposition: 'CURRENT_TAB' });
   });
-
-  // Botón flotante: alterna entre acceso/ordenación y edición
   $('#btn-edit').addEventListener('click', () => setEditMode(!editMode));
-
-  // Al volver a la pestaña, el cursor vuelve al buscador si no hay nada enfocado
   window.addEventListener('focus', () => {
     if (document.activeElement === document.body) focusSearch();
   });
-
   bindGrid();
   bindItemDialog();
   bindSettings();
@@ -826,14 +833,12 @@ let fallbackTranslations = {};
 async function loadLocale(locale) {
   const safeLocale = availableLocales.includes(locale) ? locale : (availableLocales.includes('en') ? 'en' : availableLocales[0]);
   if (!safeLocale) return;
-
   const load = async (code) => {
     const url = chrome.runtime.getURL(`locales/${code}.json`);
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Could not load locale ${code}`);
     return response.json();
   };
-
   try {
     fallbackTranslations = await load('en').catch(() => ({}));
     translations = safeLocale === 'en' ? fallbackTranslations : await load(safeLocale).catch(() => fallbackTranslations);
@@ -851,28 +856,22 @@ async function discoverLocales() {
   const response = await fetch(indexUrl);
   if (!response.ok) return;
   const codes = await response.json();
-
   const select = $('#s-language');
   select.replaceChildren();
   availableLocales = [];
-
   for (const code of codes) {
     try {
       const localeResponse = await fetch(chrome.runtime.getURL(`locales/${code}.json`));
       if (!localeResponse.ok) continue;
       const locale = await localeResponse.json();
       if (typeof locale.languageName !== 'string') continue;
-
       const option = document.createElement('option');
       option.value = code;
       option.textContent = locale.languageName;
       select.append(option);
       availableLocales.push(code);
-    } catch {
-      // Skip locales that cannot be loaded.
-    }
+    } catch {}
   }
-
   if (!availableLocales.includes(state.settings.language)) {
     state.settings.language = availableLocales.includes('en') ? 'en' : availableLocales[0];
   }
@@ -888,23 +887,12 @@ const t = (key, values = {}) => {
 function applyLanguage() {
   document.documentElement.lang = state.settings.language;
   document.title = t('pageTitle');
-  document.querySelectorAll('[data-i18n]').forEach((node) => {
-    node.textContent = t(node.dataset.i18n);
-  });
-  document.querySelectorAll('[data-i18n-title]').forEach((node) => {
-    const text = t(node.dataset.i18nTitle);
-    node.title = text;
-  });
-  document.querySelectorAll('[data-i18n-aria]').forEach((node) => {
-    node.setAttribute('aria-label', t(node.dataset.i18nAria));
-  });
-  document.querySelectorAll('[data-i18n-placeholder]').forEach((node) => {
-    node.placeholder = t(node.dataset.i18nPlaceholder);
-  });
-
-  const search = $('#q');
-  search.placeholder = t('searchPlaceholder');
-  search.setAttribute('aria-label', t('search'));
+  document.querySelectorAll('[data-i18n]').forEach((node) => { node.textContent = t(node.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-title]').forEach((node) => { node.title = t(node.dataset.i18nTitle); });
+  document.querySelectorAll('[data-i18n-aria]').forEach((node) => { node.setAttribute('aria-label', t(node.dataset.i18nAria)); });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((node) => { node.placeholder = t(node.dataset.i18nPlaceholder); });
+  $('#q').placeholder = t('searchPlaceholder');
+  $('#q').setAttribute('aria-label', t('search'));
   $('#grid').setAttribute('aria-label', t('grid'));
   $('#item-heading').textContent = editingId ? t('itemHeadingEdit') : t('itemHeadingAdd');
   $('#dlg-settings h2').textContent = t('settings');
