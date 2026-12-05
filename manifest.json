@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Custom Chromium Start Page",
+  "name": "__MSG_extensionName__",
   "version": "1.1.0",
-  "description": "Customize your new tab with a background, searchable grid shortcuts, light/dark themes, and JSON backup.",
+  "description": "__MSG_extensionDescription__",
+  "default_locale": "en",
   "minimum_chrome_version": "105",
   "icons": {
     "16": "icon16.png",

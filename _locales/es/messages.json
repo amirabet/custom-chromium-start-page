@@ -1,0 +1,230 @@
+{
+  "extensionName": {
+    "message": "P\u00e1gina de nueva pesta\u00f1a personalizada"
+  },
+  "extensionDescription": {
+    "message": "Personaliza tu nueva pesta\u00f1a con fondos, accesos directos en cuadr\u00edcula, temas claros y oscuros y copias de seguridad JSON."
+  },
+  "pageTitle": {
+    "message": "Nueva pestaña"
+  },
+  "search": {
+    "message": "Buscar"
+  },
+  "searchPlaceholder": {
+    "message": "Buscar en la web"
+  },
+  "grid": {
+    "message": "Accesos directos"
+  },
+  "editMode": {
+    "message": "Modo edición"
+  },
+  "exitEditMode": {
+    "message": "Salir del modo edición"
+  },
+  "settings": {
+    "message": "Ajustes"
+  },
+  "activateLock": {
+    "message": "Activar bloqueo"
+  },
+  "deactivateLock": {
+    "message": "Desactivar bloqueo"
+  },
+  "itemHeadingAdd": {
+    "message": "Añadir acceso"
+  },
+  "itemHeadingEdit": {
+    "message": "Editar acceso"
+  },
+  "name": {
+    "message": "Nombre"
+  },
+  "url": {
+    "message": "URL"
+  },
+  "iconUrl": {
+    "message": "URL del icono (opcional)"
+  },
+  "iconPlaceholder": {
+    "message": "Vacío = icono del propio sitio"
+  },
+  "uploadIcon": {
+    "message": "O subir icono"
+  },
+  "removeIcon": {
+    "message": "Quitar icono"
+  },
+  "cancel": {
+    "message": "Cancelar"
+  },
+  "save": {
+    "message": "Guardar"
+  },
+  "alwaysNewTab": {
+    "message": "Usar como página de nueva pestaña"
+  },
+  "alwaysHint": {
+    "message": "Si lo desactivas, las pestañas nuevas vuelven a la página normal de Chrome. Podrás abrir esta página pulsando el icono de la extensión."
+  },
+  "focusSearch": {
+    "message": "Enfocar el buscador al abrir la pestaña"
+  },
+  "focusHint": {
+    "message": "Chrome y Edge dejan el cursor en la barra de direcciones al abrir una pestaña nueva. Para evitarlo, esta página se recarga una vez al abrirse, y la barra de direcciones muestra la dirección de la extensión en lugar de quedar vacía."
+  },
+  "language": {
+    "message": "Idioma"
+  },
+  "languageName": {
+    "message": "Español"
+  },
+  "theme": {
+    "message": "Tema"
+  },
+  "dark": {
+    "message": "Oscuro"
+  },
+  "light": {
+    "message": "Claro"
+  },
+  "themeHint": {
+    "message": "Afecta al buscador, las cajas de los iconos, el botón de ajustes y esta ventana."
+  },
+  "accentColor": {
+    "message": "Color de acento"
+  },
+  "unsetAccent": {
+    "message": "Quitar"
+  },
+  "background": {
+    "message": "Fondo"
+  },
+  "color": {
+    "message": "Color"
+  },
+  "image": {
+    "message": "Imagen"
+  },
+  "backgroundColor": {
+    "message": "Color de fondo"
+  },
+  "uploadImage": {
+    "message": "Subir imagen…"
+  },
+  "clearImage": {
+    "message": "Quitar imagen"
+  },
+  "imageUrl": {
+    "message": "…o pega la URL de una imagen"
+  },
+  "layerColor": {
+    "message": "Color de la capa sobre la imagen"
+  },
+  "layerIntensity": {
+    "message": "Intensidad de la capa"
+  },
+  "gridTitle": {
+    "message": "Cuadrícula"
+  },
+  "columns": {
+    "message": "Columnas"
+  },
+  "rows": {
+    "message": "Filas mínimas"
+  },
+  "gridHint": {
+    "message": "Arrastra los iconos a cualquier casilla y deja huecos para separar grupos. Siempre queda una fila libre bajo el último icono, y las columnas no bajan de la que ocupe tu icono más a la derecha."
+  },
+  "iconText": {
+    "message": "Texto de los iconos"
+  },
+  "showLabels": {
+    "message": "Mostrar el nombre bajo los iconos"
+  },
+  "labelColor": {
+    "message": "Color del texto (blanco por defecto)"
+  },
+  "labelHint": {
+    "message": "Sin nombres, la cuadrícula se compacta. Si usas un fondo claro, elige un color de texto oscuro."
+  },
+  "labelShadowEnabled": {
+    "message": "Usar sombra en el texto"
+  },
+  "labelShadowColor": {
+    "message": "Color de la sombra"
+  },
+  "apps": {
+    "message": "Apps y webapps"
+  },
+  "appWindow": {
+    "message": "Abrir las webapps instaladas en su ventana de app"
+  },
+  "appWindowHint": {
+    "message": "Cuando está activa y la app admite captura de enlaces, Chrome puede abrirla en su ventana de app si los enlaces se abrirían en la pestaña actual. \"Abrir los enlaces en una pestaña nueva\" tiene prioridad."
+  },
+  "linksNewTab": {
+    "message": "Abrir los enlaces en una pestaña nueva"
+  },
+  "linksHint": {
+    "message": "Desmarcado: los enlaces se abren en la pestaña actual. Marcado: cada enlace se abre en una pestaña nueva."
+  },
+  "backup": {
+    "message": "Copia de seguridad"
+  },
+  "export": {
+    "message": "Exportar JSON"
+  },
+  "import": {
+    "message": "Importar JSON…"
+  },
+  "backupHint": {
+    "message": "La configuración de la extensión y los marcadores se exportan por separado."
+  },
+  "extensionConfig": {
+    "message": "Configuración de la extensión"
+  },
+  "bookmarks": {
+    "message": "Marcadores"
+  },
+  "exportConfig": {
+    "message": "Exportar configuración"
+  },
+  "importConfig": {
+    "message": "Importar configuración…"
+  },
+  "exportBookmarks": {
+    "message": "Exportar marcadores"
+  },
+  "importBookmarks": {
+    "message": "Importar marcadores…"
+  },
+  "invalidBookmarks": {
+    "message": "El archivo no contiene una disposición de marcadores válida."
+  },
+  "close": {
+    "message": "Cerrar"
+  },
+  "invalidJson": {
+    "message": "El archivo no es un JSON válido."
+  },
+  "invalidConfig": {
+    "message": "El archivo no parece una configuración de esta extensión."
+  },
+  "deleteItem": {
+    "message": "¿Eliminar \"{title}\"?"
+  },
+  "replaceConfig": {
+    "message": "Se reemplará la configuración actual por {summary} del archivo. ¿Continuar?"
+  },
+  "invalidUrl": {
+    "message": "Introduce una URL válida (http o https)."
+  },
+  "imageError": {
+    "message": "No se ha podido cargar esa imagen."
+  },
+  "delete": {
+    "message": "Eliminar"
+  }
+}

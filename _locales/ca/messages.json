@@ -1,0 +1,230 @@
+{
+  "extensionName": {
+    "message": "P\u00e0gina d'inici personalitzada de Chromium"
+  },
+  "extensionDescription": {
+    "message": "Personalitza la pestanya nova amb fons, dreceres en quadr\u00edcula, temes clars i foscos i c\u00f2pies de seguretat JSON."
+  },
+  "pageTitle": {
+    "message": "Pestanya nova"
+  },
+  "search": {
+    "message": "Cerca"
+  },
+  "searchPlaceholder": {
+    "message": "Cerca al web"
+  },
+  "grid": {
+    "message": "Dreceres"
+  },
+  "editMode": {
+    "message": "Mode d'edició"
+  },
+  "exitEditMode": {
+    "message": "Surt del mode d'edició"
+  },
+  "settings": {
+    "message": "Configuració"
+  },
+  "activateLock": {
+    "message": "Activa el bloqueig"
+  },
+  "deactivateLock": {
+    "message": "Desactiva el bloqueig"
+  },
+  "itemHeadingAdd": {
+    "message": "Afegeix una drecera"
+  },
+  "itemHeadingEdit": {
+    "message": "Edita la drecera"
+  },
+  "name": {
+    "message": "Nom"
+  },
+  "url": {
+    "message": "URL"
+  },
+  "iconUrl": {
+    "message": "URL de la icona (opcional)"
+  },
+  "iconPlaceholder": {
+    "message": "Buit = icona del lloc web"
+  },
+  "uploadIcon": {
+    "message": "O puja una icona"
+  },
+  "removeIcon": {
+    "message": "Suprimeix la icona"
+  },
+  "cancel": {
+    "message": "Cancel·la"
+  },
+  "save": {
+    "message": "Desa"
+  },
+  "alwaysNewTab": {
+    "message": "Utilitza com a pàgina de pestanya nova"
+  },
+  "alwaysHint": {
+    "message": "Si ho desactives, les pestanyes noves tornaran a la pàgina normal del navegador. Encara podràs obrir aquesta pàgina fent clic a la icona de l'extensió."
+  },
+  "focusSearch": {
+    "message": "Enfoca la cerca quan s'obri la pestanya"
+  },
+  "focusHint": {
+    "message": "Chrome i Edge deixen el cursor a la barra d'adreces quan s'obre una pestanya nova. Aquesta pàgina es torna a carregar una vegada per moure el focus a la cerca i la barra d'adreces mostrarà l'adreça de l'extensió."
+  },
+  "language": {
+    "message": "Idioma"
+  },
+  "languageName": {
+    "message": "Català"
+  },
+  "theme": {
+    "message": "Tema"
+  },
+  "dark": {
+    "message": "Fosc"
+  },
+  "light": {
+    "message": "Clar"
+  },
+  "themeHint": {
+    "message": "Afecta la cerca, les caixes de les icones, el botó de configuració i aquesta finestra."
+  },
+  "accentColor": {
+    "message": "Color d'accent"
+  },
+  "unsetAccent": {
+    "message": "Suprimeix"
+  },
+  "background": {
+    "message": "Fons"
+  },
+  "color": {
+    "message": "Color"
+  },
+  "image": {
+    "message": "Imatge"
+  },
+  "backgroundColor": {
+    "message": "Color de fons"
+  },
+  "uploadImage": {
+    "message": "Puja una imatge…"
+  },
+  "clearImage": {
+    "message": "Suprimeix la imatge"
+  },
+  "imageUrl": {
+    "message": "…o enganxa l'URL d'una imatge"
+  },
+  "layerColor": {
+    "message": "Color de la superposició"
+  },
+  "layerIntensity": {
+    "message": "Intensitat de la superposició"
+  },
+  "gridTitle": {
+    "message": "Quadrícula"
+  },
+  "columns": {
+    "message": "Columnes"
+  },
+  "rows": {
+    "message": "Files mínimes"
+  },
+  "gridHint": {
+    "message": "Arrossega les icones a qualsevol cel·la i deixa espais per separar grups. Sempre queda una fila buida sota l'última icona i les columnes no es redueixen per sota de la icona més a la dreta."
+  },
+  "iconText": {
+    "message": "Text de les icones"
+  },
+  "showLabels": {
+    "message": "Mostra els noms sota les icones"
+  },
+  "labelColor": {
+    "message": "Color del text (blanc per defecte)"
+  },
+  "labelHint": {
+    "message": "Sense noms, la quadrícula es compacta. Si fas servir un fons clar, tria un color de text fosc."
+  },
+  "labelShadowEnabled": {
+    "message": "Usar ombra al text"
+  },
+  "labelShadowColor": {
+    "message": "Color de l'ombra"
+  },
+  "apps": {
+    "message": "Aplicacions i aplicacions web"
+  },
+  "appWindow": {
+    "message": "Obre les aplicacions web instal·lades a la seva finestra d'aplicació"
+  },
+  "appWindowHint": {
+    "message": "Quan està activa i l'aplicació admet la gestió d'enllaços, Chrome pot obrir-la a la seva finestra si els enllaços s'obririen a la pestanya actual. \"Obre els enllaços en una pestanya nova\" té prioritat."
+  },
+  "linksNewTab": {
+    "message": "Obre els enllaços en una pestanya nova"
+  },
+  "linksHint": {
+    "message": "Sense marcar: els enllaços s'obren a la pestanya actual. Marcat: cada enllaç s'obre en una pestanya nova."
+  },
+  "backup": {
+    "message": "Còpia de seguretat"
+  },
+  "export": {
+    "message": "Exporta el JSON"
+  },
+  "import": {
+    "message": "Importa el JSON…"
+  },
+  "backupHint": {
+    "message": "La configuració de l'extensió i els marcadors s'exporten per separat."
+  },
+  "extensionConfig": {
+    "message": "Configuració de l'extensió"
+  },
+  "bookmarks": {
+    "message": "Marcadors"
+  },
+  "exportConfig": {
+    "message": "Exporta la configuració"
+  },
+  "importConfig": {
+    "message": "Importa la configuració…"
+  },
+  "exportBookmarks": {
+    "message": "Exporta els marcadors"
+  },
+  "importBookmarks": {
+    "message": "Importa els marcadors…"
+  },
+  "close": {
+    "message": "Tanca"
+  },
+  "invalidBookmarks": {
+    "message": "El fitxer no conté una disposició de marcadors vàlida."
+  },
+  "invalidJson": {
+    "message": "El fitxer no és un JSON vàlid."
+  },
+  "invalidConfig": {
+    "message": "El fitxer no sembla ser una configuració d'aquesta extensió."
+  },
+  "deleteItem": {
+    "message": "Vols eliminar \"{title}\"?"
+  },
+  "replaceConfig": {
+    "message": "La configuració actual se substituirà per {summary} del fitxer. Vols continuar?"
+  },
+  "invalidUrl": {
+    "message": "Introdueix una URL vàlida (http o https)."
+  },
+  "imageError": {
+    "message": "No s'ha pogut carregar la imatge."
+  },
+  "delete": {
+    "message": "Elimina"
+  }
+}

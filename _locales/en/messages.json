@@ -1,0 +1,230 @@
+{
+  "extensionName": {
+    "message": "Custom Chromium Start Page"
+  },
+  "extensionDescription": {
+    "message": "Customize your new tab with backgrounds, grid shortcuts, light and dark themes, and JSON backup."
+  },
+  "pageTitle": {
+    "message": "New tab"
+  },
+  "search": {
+    "message": "Search"
+  },
+  "searchPlaceholder": {
+    "message": "Search the web"
+  },
+  "grid": {
+    "message": "Shortcuts"
+  },
+  "editMode": {
+    "message": "Edit mode"
+  },
+  "exitEditMode": {
+    "message": "Exit edit mode"
+  },
+  "settings": {
+    "message": "Settings"
+  },
+  "activateLock": {
+    "message": "Activate lock"
+  },
+  "deactivateLock": {
+    "message": "Deactivate lock"
+  },
+  "itemHeadingAdd": {
+    "message": "Add shortcut"
+  },
+  "itemHeadingEdit": {
+    "message": "Edit shortcut"
+  },
+  "name": {
+    "message": "Name"
+  },
+  "url": {
+    "message": "URL"
+  },
+  "iconUrl": {
+    "message": "Icon URL (optional)"
+  },
+  "iconPlaceholder": {
+    "message": "Empty = website icon"
+  },
+  "uploadIcon": {
+    "message": "Or upload icon"
+  },
+  "removeIcon": {
+    "message": "Remove icon"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "save": {
+    "message": "Save"
+  },
+  "alwaysNewTab": {
+    "message": "Use as the new-tab page"
+  },
+  "alwaysHint": {
+    "message": "If disabled, new tabs return to the browser's normal page. You can still open this page by clicking the extension icon."
+  },
+  "focusSearch": {
+    "message": "Focus search when opening the tab"
+  },
+  "focusHint": {
+    "message": "Chrome and Edge leave the cursor in the address bar when a new tab opens. This page reloads once to move focus to search and the address bar will show the extension address."
+  },
+  "language": {
+    "message": "Language"
+  },
+  "languageName": {
+    "message": "English"
+  },
+  "theme": {
+    "message": "Theme"
+  },
+  "dark": {
+    "message": "Dark"
+  },
+  "light": {
+    "message": "Light"
+  },
+  "themeHint": {
+    "message": "Affects the search field, icon boxes, settings button, and this window."
+  },
+  "accentColor": {
+    "message": "Accent color"
+  },
+  "unsetAccent": {
+    "message": "Unset"
+  },
+  "background": {
+    "message": "Background"
+  },
+  "color": {
+    "message": "Color"
+  },
+  "image": {
+    "message": "Image"
+  },
+  "backgroundColor": {
+    "message": "Background color"
+  },
+  "uploadImage": {
+    "message": "Upload image…"
+  },
+  "clearImage": {
+    "message": "Remove image"
+  },
+  "imageUrl": {
+    "message": "…or paste an image URL"
+  },
+  "layerColor": {
+    "message": "Overlay color"
+  },
+  "layerIntensity": {
+    "message": "Overlay intensity"
+  },
+  "gridTitle": {
+    "message": "Grid"
+  },
+  "columns": {
+    "message": "Columns"
+  },
+  "rows": {
+    "message": "Minimum rows"
+  },
+  "gridHint": {
+    "message": "Drag icons into any cell and leave gaps to separate groups. One empty row always remains below the last icon, and columns never shrink below the rightmost icon."
+  },
+  "iconText": {
+    "message": "Icon text"
+  },
+  "showLabels": {
+    "message": "Show names below icons"
+  },
+  "labelColor": {
+    "message": "Text color (white by default)"
+  },
+  "labelHint": {
+    "message": "Without names, the grid becomes more compact. With a light background, choose a dark text color."
+  },
+  "apps": {
+    "message": "Apps and web apps"
+  },
+  "appWindow": {
+    "message": "Open installed web apps in their app window"
+  },
+  "appWindowHint": {
+    "message": "When enabled and the app supports link handling, Chrome may open it in the app window when links otherwise open in the current tab. \"Open links in a new tab\" takes priority."
+  },
+  "linksNewTab": {
+    "message": "Open links in a new tab"
+  },
+  "linksHint": {
+    "message": "Unchecked: links open in the current tab. Checked: each link opens in a new tab."
+  },
+  "backup": {
+    "message": "Backup"
+  },
+  "export": {
+    "message": "Export JSON"
+  },
+  "import": {
+    "message": "Import JSON…"
+  },
+  "backupHint": {
+    "message": "Extension configuration and bookmark layout are exported separately."
+  },
+  "extensionConfig": {
+    "message": "Extension configuration"
+  },
+  "bookmarks": {
+    "message": "Bookmarks"
+  },
+  "exportConfig": {
+    "message": "Export configuration"
+  },
+  "importConfig": {
+    "message": "Import configuration…"
+  },
+  "exportBookmarks": {
+    "message": "Export bookmarks"
+  },
+  "importBookmarks": {
+    "message": "Import bookmarks…"
+  },
+  "close": {
+    "message": "Close"
+  },
+  "invalidJson": {
+    "message": "The file is not valid JSON."
+  },
+  "invalidConfig": {
+    "message": "The file does not appear to be a configuration for this extension."
+  },
+  "deleteItem": {
+    "message": "Delete \"{title}\"?"
+  },
+  "replaceConfig": {
+    "message": "The current configuration will be replaced with {summary} from the file. Continue?"
+  },
+  "invalidUrl": {
+    "message": "Enter a valid URL (http or https)."
+  },
+  "imageError": {
+    "message": "The image could not be loaded."
+  },
+  "delete": {
+    "message": "Delete"
+  },
+  "labelShadowEnabled": {
+    "message": "Use text shadow"
+  },
+  "labelShadowColor": {
+    "message": "Shadow color"
+  },
+  "invalidBookmarks": {
+    "message": "The file does not contain a valid bookmark layout."
+  }
+}

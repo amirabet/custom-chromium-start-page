@@ -1195,10 +1195,13 @@ async function loadLocale(locale) {
   const safeLocale = availableLocales.includes(locale) ? locale : (availableLocales.includes('en') ? 'en' : availableLocales[0]);
   if (!safeLocale) return;
   const load = async (code) => {
-    const url = chrome.runtime.getURL(`locales/${code}.json`);
+    const url = chrome.runtime.getURL(`_locales/${code}/messages.json`);
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Could not load locale ${code}`);
-    return response.json();
+    const messages = await response.json();
+    return Object.fromEntries(
+      Object.entries(messages).map(([key, entry]) => [key, entry.message]),
+    );
   };
   try {
     fallbackTranslations = await load('en').catch(() => ({}));
@@ -1222,13 +1225,13 @@ async function discoverLocales() {
   availableLocales = [];
   for (const code of codes) {
     try {
-      const localeResponse = await fetch(chrome.runtime.getURL(`locales/${code}.json`));
+      const localeResponse = await fetch(chrome.runtime.getURL(`_locales/${code}/messages.json`));
       if (!localeResponse.ok) continue;
       const locale = await localeResponse.json();
-      if (typeof locale.languageName !== 'string') continue;
+      if (typeof locale.languageName?.message !== 'string') continue;
       const option = document.createElement('option');
       option.value = code;
-      option.textContent = locale.languageName;
+      option.textContent = locale.languageName.message;
       select.append(option);
       availableLocales.push(code);
     } catch {}
