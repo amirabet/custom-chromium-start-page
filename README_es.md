@@ -4,6 +4,8 @@
 
 **Idiomas:** [English](README.md) | Español
 
+**Instala** desde [Complementos de Edge](https://microsoftedge.microsoft.com/addons/detail/custom-chromium-start-pag/apacncjlankbnemfkfflnoeibgkpcihk)
+
 Nueva pestaña personalizable para navegadores basados en Chromium: fondo (color o imagen con capa de color),
 buscador, accesos directos en una cuadrícula con huecos, modos de acceso y edición, tema claro/oscuro y
 copia de seguridad en JSON.
