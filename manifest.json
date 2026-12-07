@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Custom Chromium Start Page",
+  "name": "__MSG_extensionName__",
   "version": "1.1.0",
-  "description": "Nueva pestaña personalizable: fondo, accesos directos ordenables en cuadrícula, temas claro/oscuro y buscador con tu motor de búsqueda predeterminado.",
+  "description": "__MSG_extensionDescription__",
+  "default_locale": "en",
   "minimum_chrome_version": "105",
   "icons": {
     "16": "icon16.png",
@@ -12,7 +13,7 @@
   "chrome_url_overrides": {
     "newtab": "newtab.html"
   },
-  "permissions": ["storage", "unlimitedStorage", "search", "favicon"],
+  "permissions": ["storage", "search", "favicon"],
   "background": {
     "service_worker": "background.js"
   },

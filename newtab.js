@@ -2,9 +2,16 @@
 
 const REDIRECT_FLAG = 'ntp-redirected';
 const CHROME_NTP = 'chrome://new-tab-page/';
+const EDGE_NTP = 'edge://newtab/';
 const EXPORT_FORMAT = 'custom-chromium-start-page';
 const MAX_COLS = 14;
 const MAX_ROWS = 60;
+const DB_NAME = 'custom-chromium-start-page-assets';
+const DB_VERSION = 1;
+const ASSET_STORE = 'assets';
+const BACKGROUND_ASSET_KEY = 'background';
+const MAX_BACKGROUND_BYTES = 20 * 1024 * 1024;
+const MAX_ICON_BYTES = 2 * 1024 * 1024;
 
 const DEFAULT_SETTINGS = {
   alwaysNewTab: true,
@@ -38,6 +45,9 @@ const state = { items: [], settings: { ...DEFAULT_SETTINGS } };
 let editingId = null;
 let pendingCell = null; // casilla {r, c} elegida al pulsar un hueco vacío
 let editMode = false; // false = acceso y ordenación, true = edición
+let pendingIconFile = null;
+let pendingIconClear = false;
+const assetObjectUrls = new Map();
 
 const $ = (selector) => document.querySelector(selector);
 const grid = $('#grid');
@@ -56,6 +66,127 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
+function openAssetDb() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(ASSET_STORE)) db.createObjectStore(ASSET_STORE, { keyPath: 'key' });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function getAsset(key) {
+  const db = await openAssetDb();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(ASSET_STORE, 'readonly').objectStore(ASSET_STORE).get(key);
+    request.onsuccess = () => resolve(request.result?.blob || null);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function putAsset(key, blob) {
+  const db = await openAssetDb();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(ASSET_STORE, 'readwrite');
+    transaction.objectStore(ASSET_STORE).put({ key, blob });
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+  });
+}
+
+async function deleteAsset(key) {
+  const db = await openAssetDb();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(ASSET_STORE, 'readwrite');
+    transaction.objectStore(ASSET_STORE).delete(key);
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+  });
+}
+
+async function listAssetKeys() {
+  const db = await openAssetDb();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(ASSET_STORE, 'readonly').objectStore(ASSET_STORE).getAllKeys();
+    request.onsuccess = () => resolve(request.result.map(String));
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function dataUrlToBlob(dataUrl) {
+  if (typeof dataUrl !== 'string' || !/^data:image\/(?:jpeg|png|webp|gif);base64,/i.test(dataUrl)) return null;
+  const response = await fetch(dataUrl);
+  return response.blob();
+}
+
+async function loadAssetObjectUrl(key) {
+  if (assetObjectUrls.has(key)) return assetObjectUrls.get(key);
+  const blob = await getAsset(key);
+  if (!blob) return null;
+  const url = URL.createObjectURL(blob);
+  assetObjectUrls.set(key, url);
+  return url;
+}
+
+function revokeAssetObjectUrl(key) {
+  const url = assetObjectUrls.get(key);
+  if (url) URL.revokeObjectURL(url);
+  assetObjectUrls.delete(key);
+}
+
+async function migrateLegacyAssets() {
+  let changed = false;
+  if (/^data:image\//i.test(state.settings.bgImage || '') && state.settings.bgType === 'image') {
+    try {
+      const blob = await dataUrlToBlob(state.settings.bgImage);
+      if (blob) {
+        await putAsset(BACKGROUND_ASSET_KEY, blob);
+        state.settings.bgImage = '';
+        changed = true;
+      }
+    } catch {}
+  }
+  for (const item of state.items) {
+    if (!/^data:image\//i.test(item.icon || '')) continue;
+    try {
+      const blob = await dataUrlToBlob(item.icon);
+      if (blob) {
+        await putAsset(`icon:${item.id}`, blob);
+        item.icon = '';
+        item.iconAsset = true;
+        changed = true;
+      }
+    } catch {}
+  }
+  if (changed) await Promise.all([saveSettings(), saveItems()]);
+}
+
+async function resizeImageFile(file, maxBytes, maxWidth, maxHeight, outputType = 'image/jpeg') {
+  if (file.size > maxBytes) throw new Error('image-too-large');
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, maxWidth / bitmap.width, maxHeight / bitmap.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('image-processing-failed')), outputType, 0.88);
+  });
+}
+
 /* ------------------------------------------------------------------ */
 /* Arranque                                                            */
 /* ------------------------------------------------------------------ */
@@ -67,9 +198,17 @@ async function init() {
   const data = await chrome.storage.local.get(['items', 'settings']);
   state.settings = { ...DEFAULT_SETTINGS, ...(data.settings || {}) };
 
-  // Si el usuario ha desactivado "usar como nueva pestaña", volvemos a la página de Chrome
+  if (Array.isArray(data.items)) {
+    state.items = data.items;
+  } else {
+    state.items = DEFAULT_ITEMS.map((item, i) => ({ id: crypto.randomUUID(), icon: '', r: 0, c: i, ...item }));
+  }
+  await migrateLegacyAssets();
+  if (!Array.isArray(data.items)) await saveItems();
+
+  // Si el usuario ha desactivado "usar como nueva pestaña", volvemos a la página normal del navegador
   // (salvo que la página se haya abierto a propósito con el icono de la extensión).
-  if (!state.settings.alwaysNewTab && !params.has('force') && (await redirectToChromeNtp())) return;
+  if (!state.settings.alwaysNewTab && !params.has('force') && (await redirectToBrowserNtp())) return;
   sessionStorage.removeItem(REDIRECT_FLAG);
 
   // Foco en el buscador: Chrome/Edge dejan el cursor en la barra de direcciones cuando una extensión
@@ -80,12 +219,6 @@ async function init() {
     return;
   }
 
-  if (Array.isArray(data.items)) {
-    state.items = data.items;
-  } else {
-    state.items = DEFAULT_ITEMS.map((item, i) => ({ id: crypto.randomUUID(), icon: '', r: 0, c: i, ...item }));
-    await saveItems();
-  }
   // Los iconos sin casilla (versiones anteriores) se colocan en orden.
   if (normalizePositions()) await saveItems();
 
@@ -107,14 +240,21 @@ function focusSearch() {
   $('#q').focus({ preventScroll: true });
 }
 
-async function redirectToChromeNtp() {
-  // La marca evita un bucle infinito si Chrome vuelve a aplicar el override.
+function browserNtpUrl() {
+  const brands = navigator.userAgentData?.brands;
+  const isEdge = brands?.some((brand) => brand.brand === 'Microsoft Edge')
+    || /Edg(?:e|A|i)?\//.test(navigator.userAgent);
+  return isEdge ? EDGE_NTP : CHROME_NTP;
+}
+
+async function redirectToBrowserNtp() {
+  // La marca evita un bucle infinito si el navegador vuelve a aplicar el override.
   if (sessionStorage.getItem(REDIRECT_FLAG) === '1') return false;
   sessionStorage.setItem(REDIRECT_FLAG, '1');
   try {
     const tab = await chrome.tabs.getCurrent();
     if (!tab) return false;
-    await chrome.tabs.update(tab.id, { url: CHROME_NTP });
+    await chrome.tabs.update(tab.id, { url: browserNtpUrl() });
     return true;
   } catch {
     return false;
@@ -148,7 +288,8 @@ function applyTheme() {
   } else {
     for (const property of [
       '--accent', '--accent-hover', '--surface', '--surface-focus', '--surface-line',
-      '--surface-line-focus', '--ui-hover', '--surface-shadow',
+      '--surface-line-focus', '--ui-hover', '--surface-shadow', '--accent-glow',
+      '--accent-shadow',
     ]) document.documentElement.style.removeProperty(property);
   }
 }
@@ -158,7 +299,15 @@ function applyBackground() {
   const useImage = bgType === 'image' && Boolean(bgImage);
   const bg = $('#bg');
   bg.style.backgroundColor = bgColor;
-  bg.style.backgroundImage = useImage ? `url(${JSON.stringify(bgImage)})` : 'none';
+  if (useImage) {
+    bg.style.backgroundImage = `url(${JSON.stringify(bgImage)})`;
+  } else if (bgType === 'image') {
+    loadAssetObjectUrl(BACKGROUND_ASSET_KEY).then((url) => {
+      bg.style.backgroundImage = url ? `url(${JSON.stringify(url)})` : 'none';
+    }).catch(() => { bg.style.backgroundImage = 'none'; });
+  } else {
+    bg.style.backgroundImage = 'none';
+  }
   // Capa de color sobre la imagen
   const dim = $('#bg-dim');
   dim.style.backgroundColor = bgDimColor;
@@ -189,17 +338,6 @@ function luminance(hex) {
   const g = (n >> 8) & 255;
   const b = n & 255;
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-}
-
-async function imageFileToDataUrl(file) {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 2560 / bitmap.width, 1600 / bitmap.height);
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  return canvas.toDataURL('image/jpeg', 0.88);
 }
 
 /* ------------------------------------------------------------------ */
@@ -318,17 +456,46 @@ function createTile(item) {
       openItemDialog(item);
       return;
     }
-    // Con "abrir webapps en ventana" dejamos el clic nativo: Chrome usa la ventana de la app
-    // si esa app tiene activada la captura de enlaces.
-    if (state.settings.openAppsInWindow && /^https?:/i.test(item.url)) return;
-    // La apertura en pestaña nueva es configurable; por defecto conserva el comportamiento actual.
+    // La opción de pestaña nueva es explícita y prevalece sobre la apertura en ventana de app.
     if (state.settings.openLinksInNewTab) {
       e.preventDefault();
       chrome.tabs.create({ url: item.url });
+      return;
     }
+    // Si no se solicita una pestaña nueva, dejamos el clic nativo para que Chrome pueda
+    // abrir la webapp en su ventana cuando esa app tenga activada la captura de enlaces.
+    if (state.settings.openAppsInWindow && /^https?:/i.test(item.url)) return;
   });
 
   link.setAttribute('aria-label', item.title); // el nombre sigue disponible aunque el texto esté oculto
+
+  link.addEventListener('keydown', async (e) => {
+    if (!editMode || state.settings.lockMode) return;
+    const directions = {
+      ArrowLeft: [0, -1],
+      ArrowRight: [0, 1],
+      ArrowUp: [-1, 0],
+      ArrowDown: [1, 0],
+    };
+    const direction = directions[e.key];
+    if (!direction) return;
+
+    e.preventDefault();
+    const r = item.r + direction[0];
+    const c = item.c + direction[1];
+    if (r < 0 || c < 0) return;
+    const other = state.items.find((entry) => entry.r === r && entry.c === c);
+    if (other) {
+      other.r = item.r;
+      other.c = item.c;
+    }
+    item.r = r;
+    item.c = c;
+    render();
+    await saveItems();
+    const movedTile = [...grid.querySelectorAll('.tile')].find((tile) => tile.dataset.id === item.id);
+    movedTile?.querySelector('.link')?.focus();
+  });
 
   // En modo edición tampoco se abre con el clic central
   link.addEventListener('auxclick', (e) => {
@@ -382,8 +549,14 @@ function colorFor(text) {
 }
 
 // Icono personalizado → favicon del sitio → letra inicial
-function fillIcon(box, item) {
-  const sources = [item.icon, faviconUrl(item.url)].filter(Boolean);
+async function fillIcon(box, item) {
+  let uploadedIcon = null;
+  if (item.iconAsset) {
+    try {
+      uploadedIcon = await loadAssetObjectUrl(`icon:${item.id}`);
+    } catch {}
+  }
+  const sources = [item.icon, uploadedIcon, faviconUrl(item.url)].filter(Boolean);
   let index = 0;
   const img = el('img', { alt: '', draggable: false });
   img.addEventListener('error', () => {
@@ -419,6 +592,9 @@ function normalizeUrl(raw) {
 function openItemDialog(item = null, cell = null) {
   editingId = item ? item.id : null;
   pendingCell = item ? null : cell;
+  pendingIconFile = null;
+  pendingIconClear = false;
+  $('#f-icon-file').value = '';
   $('#item-heading').textContent = item ? 'Editar acceso' : 'Añadir acceso';
   fTitle.value = item ? item.title : '';
   fUrl.value = item ? item.url : '';
@@ -431,6 +607,8 @@ function openItemDialog(item = null, cell = null) {
 async function deleteItem(item) {
   if (!confirm(t('deleteItem', { title: item.title }))) return;
   state.items = state.items.filter((i) => i.id !== item.id);
+  await deleteAsset(`icon:${item.id}`);
+  revokeAssetObjectUrl(`icon:${item.id}`);
   render();
   await saveItems();
 }
@@ -438,6 +616,16 @@ async function deleteItem(item) {
 function bindItemDialog() {
   fUrl.addEventListener('input', () => fUrl.setCustomValidity(''));
   $('#item-cancel').addEventListener('click', () => dlgItem.close());
+  $('#f-icon-file').addEventListener('change', (e) => {
+    pendingIconFile = e.target.files[0] || null;
+    if (pendingIconFile) pendingIconClear = false;
+  });
+  $('#f-icon-clear').addEventListener('click', () => {
+    pendingIconClear = true;
+    pendingIconFile = null;
+    $('#f-icon-file').value = '';
+    fIcon.value = '';
+  });
 
   $('#form-item').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -449,15 +637,56 @@ function bindItemDialog() {
     }
     const title = fTitle.value.trim() || new URL(url).hostname.replace(/^www\./, '') || url;
     const icon = fIcon.value.trim();
+    const itemId = editingId || crypto.randomUUID();
+
+    try {
+      if (pendingIconClear) {
+        await deleteAsset(`icon:${itemId}`);
+        revokeAssetObjectUrl(`icon:${itemId}`);
+      } else if (pendingIconFile) {
+        const blob = await resizeImageFile(pendingIconFile, MAX_ICON_BYTES, 128, 128);
+        await deleteAsset(`icon:${itemId}`);
+        await putAsset(`icon:${itemId}`, blob);
+        revokeAssetObjectUrl(`icon:${itemId}`);
+        pendingIconClear = false;
+      } else if (icon) {
+        await deleteAsset(`icon:${itemId}`);
+        revokeAssetObjectUrl(`icon:${itemId}`);
+      } else {
+        await deleteAsset(`icon:${itemId}`);
+        revokeAssetObjectUrl(`icon:${itemId}`);
+      }
+    } catch (error) {
+      alert(error.message === 'image-too-large'
+        ? 'Icon image exceeds the 2 MB limit.'
+        : t('imageError'));
+      return;
+    }
 
     if (editingId) {
       const existing = state.items.find((i) => i.id === editingId);
-      if (existing) Object.assign(existing, { title, url, icon });
+      if (existing) {
+        Object.assign(existing, { title, url });
+        if (pendingIconClear) {
+          existing.icon = '';
+          existing.iconAsset = false;
+        } else if (pendingIconFile) {
+          existing.icon = '';
+          existing.iconAsset = true;
+        } else {
+          existing.icon = icon;
+          existing.iconAsset = false;
+        }
+      }
     } else {
-      state.items.push({ id: crypto.randomUUID(), title, url, icon, ...(pendingCell || firstFreeCell()) });
+      const newItem = { id: itemId, title, url, icon: pendingIconFile ? '' : icon, iconAsset: Boolean(pendingIconFile), ...(pendingCell || firstFreeCell()) };
+      state.items.push(newItem);
     }
     render();
     dlgItem.close();
+    pendingIconFile = null;
+    pendingIconClear = false;
+    $('#f-icon-file').value = '';
     await saveItems();
   });
 }
@@ -554,26 +783,48 @@ function downloadJson(payload, namePrefix) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function exportExtensionConfig() {
+async function exportExtensionConfig() {
   const settings = { ...state.settings };
   delete settings.gridCols;
   delete settings.gridRows;
+  let backgroundAsset = null;
+  if (settings.bgType === 'image' && !settings.bgImage) {
+    try {
+      const blob = await getAsset(BACKGROUND_ASSET_KEY);
+      if (blob) backgroundAsset = await blobToDataUrl(blob);
+    } catch {}
+  }
   downloadJson({
     format: `${EXPORT_FORMAT}-config`,
     version: 1,
     exportedAt: new Date().toISOString(),
     settings,
+    backgroundAsset,
   }, 'custom-start-page-config');
 }
 
-function exportBookmarks() {
+async function exportBookmarks() {
+  const items = [];
+  for (const item of state.items) {
+    const exported = { ...item };
+    if (item.iconAsset) {
+      try {
+        const blob = await getAsset(`icon:${item.id}`);
+        exported.iconAsset = blob ? await blobToDataUrl(blob) : null;
+      } catch {
+        exported.iconAsset = null;
+      }
+      delete exported.icon;
+    }
+    items.push(exported);
+  }
   downloadJson({
     format: `${EXPORT_FORMAT}-bookmarks`,
     version: 1,
     exportedAt: new Date().toISOString(),
     gridCols: state.settings.gridCols,
     gridRows: state.settings.gridRows,
-    items: state.items,
+    items,
   }, 'custom-start-page-bookmarks');
 }
 
@@ -608,7 +859,7 @@ function sanitizeSettings(raw) {
   return s;
 }
 
-function sanitizeItems(raw) {
+async function sanitizeItems(raw) {
   const items = [];
   for (const entry of raw) {
     if (!entry || typeof entry !== 'object') continue;
@@ -618,7 +869,17 @@ function sanitizeItems(raw) {
       (typeof entry.title === 'string' ? entry.title.trim().slice(0, 60) : '') ||
       new URL(url).hostname.replace(/^www\./, '') ||
       url;
-    const item = { id: crypto.randomUUID(), title, url, icon: isImageSource(entry.icon) ? entry.icon : '' };
+    const item = { id: crypto.randomUUID(), title, url, icon: isImageSource(entry.icon) ? entry.icon : '', iconAsset: false };
+    if (typeof entry.iconAsset === 'string') {
+      try {
+        const blob = await dataUrlToBlob(entry.iconAsset);
+        if (blob) {
+          await putAsset(`icon:${item.id}`, blob);
+          item.icon = '';
+          item.iconAsset = true;
+        }
+      } catch {}
+    }
     if (Number.isInteger(entry.r) && Number.isInteger(entry.c) && entry.r >= 0 && entry.c >= 0 && entry.r < MAX_ROWS && entry.c < MAX_COLS) {
       item.r = entry.r;
       item.c = entry.c;
@@ -639,6 +900,10 @@ async function readJsonFile(file) {
 
 async function importExtensionConfig(file) {
   const data = await readJsonFile(file);
+  if (data?.format && data.format !== `${EXPORT_FORMAT}-config`) {
+    alert(t('invalidConfig'));
+    return;
+  }
   if (!data || typeof data.settings !== 'object' || data.settings === null) {
     // Accept legacy combined exports.
     if (!data || typeof data.settings !== 'object' || data.settings === null) {
@@ -653,6 +918,39 @@ async function importExtensionConfig(file) {
   state.settings = sanitizeSettings(data.settings);
   state.settings.gridCols = gridCols;
   state.settings.gridRows = gridRows;
+  if (typeof data.backgroundAsset === 'string') {
+    try {
+      const blob = await dataUrlToBlob(data.backgroundAsset);
+      if (blob) {
+        await deleteAsset(BACKGROUND_ASSET_KEY);
+        await putAsset(BACKGROUND_ASSET_KEY, blob);
+        revokeAssetObjectUrl(BACKGROUND_ASSET_KEY);
+        state.settings.bgImage = '';
+        state.settings.bgType = 'image';
+      }
+    } catch {
+      alert(t('imageError'));
+    }
+  } else if (/^data:image\//i.test(state.settings.bgImage || '')) {
+    try {
+      const blob = await dataUrlToBlob(state.settings.bgImage);
+      if (blob) {
+        await deleteAsset(BACKGROUND_ASSET_KEY);
+        await putAsset(BACKGROUND_ASSET_KEY, blob);
+        revokeAssetObjectUrl(BACKGROUND_ASSET_KEY);
+        state.settings.bgImage = '';
+        state.settings.bgType = 'image';
+      }
+    } catch {
+      alert(t('imageError'));
+    }
+  }
+  if (state.settings.bgType !== 'image' || state.settings.bgImage
+    || (!data.backgroundAsset && !/^data:image\//i.test(data.settings?.bgImage || ''))) {
+    await deleteAsset(BACKGROUND_ASSET_KEY);
+    revokeAssetObjectUrl(BACKGROUND_ASSET_KEY);
+  }
+  await loadLocale(state.settings.language);
   applyTheme();
   applyBackground();
   applyLabels();
@@ -668,13 +966,27 @@ async function importBookmarks(file) {
     alert(t('invalidBookmarks'));
     return;
   }
-  const items = sanitizeItems(data.items);
-  if (!confirm(t('replaceConfig', { summary: `${items.length} ${t('bookmarks')}` }))) return;
+  const items = await sanitizeItems(data.items);
+  if (!confirm(t('replaceConfig', { summary: `${items.length} ${t('bookmarks')}` }))) {
+    try {
+      const referencedKeys = new Set(state.items.filter((item) => item.iconAsset).map((item) => `icon:${item.id}`));
+      for (const key of await listAssetKeys()) {
+        if (key.startsWith('icon:') && !referencedKeys.has(key)) await deleteAsset(key);
+      }
+    } catch {}
+    return;
+  }
 
   state.items = items;
   state.settings.gridCols = clampNumber(data.gridCols, 3, MAX_COLS, state.settings.gridCols);
   state.settings.gridRows = clampNumber(data.gridRows, 1, 12, state.settings.gridRows);
   normalizePositions();
+  try {
+    const referencedKeys = new Set(items.filter((item) => item.iconAsset).map((item) => `icon:${item.id}`));
+    for (const key of await listAssetKeys()) {
+      if (key.startsWith('icon:') && !referencedKeys.has(key)) await deleteAsset(key);
+    }
+  } catch {}
   render();
   syncSettingsUI();
   await Promise.all([saveItems(), saveSettings()]);
@@ -782,19 +1094,27 @@ function bindSettings() {
     e.target.value = '';
     if (!file) return;
     try {
-      state.settings.bgImage = await imageFileToDataUrl(file);
+      const blob = await resizeImageFile(file, MAX_BACKGROUND_BYTES, 2560, 1600);
+      await deleteAsset(BACKGROUND_ASSET_KEY);
+      await putAsset(BACKGROUND_ASSET_KEY, blob);
+      revokeAssetObjectUrl(BACKGROUND_ASSET_KEY);
+      state.settings.bgImage = '';
       state.settings.bgType = 'image';
       applyBackground();
       syncSettingsUI();
       await saveSettings();
-    } catch {
-      alert(t('imageError'));
+    } catch (error) {
+      alert(error.message === 'image-too-large'
+        ? 'Background image exceeds the 20 MB limit.'
+        : t('imageError'));
     }
   });
 
   $('#s-imgurl').addEventListener('change', async (e) => {
     const value = e.target.value.trim();
     if (!value) return;
+    await deleteAsset(BACKGROUND_ASSET_KEY);
+    revokeAssetObjectUrl(BACKGROUND_ASSET_KEY);
     state.settings.bgImage = value;
     state.settings.bgType = 'image';
     applyBackground();
@@ -803,6 +1123,8 @@ function bindSettings() {
   });
 
   $('#s-clear').addEventListener('click', async () => {
+    await deleteAsset(BACKGROUND_ASSET_KEY);
+    revokeAssetObjectUrl(BACKGROUND_ASSET_KEY);
     state.settings.bgImage = '';
     state.settings.bgType = 'color';
     applyBackground();
@@ -873,10 +1195,13 @@ async function loadLocale(locale) {
   const safeLocale = availableLocales.includes(locale) ? locale : (availableLocales.includes('en') ? 'en' : availableLocales[0]);
   if (!safeLocale) return;
   const load = async (code) => {
-    const url = chrome.runtime.getURL(`locales/${code}.json`);
+    const url = chrome.runtime.getURL(`_locales/${code}/messages.json`);
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Could not load locale ${code}`);
-    return response.json();
+    const messages = await response.json();
+    return Object.fromEntries(
+      Object.entries(messages).map(([key, entry]) => [key, entry.message]),
+    );
   };
   try {
     fallbackTranslations = await load('en').catch(() => ({}));
@@ -900,13 +1225,13 @@ async function discoverLocales() {
   availableLocales = [];
   for (const code of codes) {
     try {
-      const localeResponse = await fetch(chrome.runtime.getURL(`locales/${code}.json`));
+      const localeResponse = await fetch(chrome.runtime.getURL(`_locales/${code}/messages.json`));
       if (!localeResponse.ok) continue;
       const locale = await localeResponse.json();
-      if (typeof locale.languageName !== 'string') continue;
+      if (typeof locale.languageName?.message !== 'string') continue;
       const option = document.createElement('option');
       option.value = code;
-      option.textContent = locale.languageName;
+      option.textContent = locale.languageName.message;
       select.append(option);
       availableLocales.push(code);
     } catch {}

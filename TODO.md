@@ -13,7 +13,7 @@ This document tracks the work needed to achieve WCAG 2.2 A and AA conformance fo
 - [ ] Add keyboard alternatives for drag-and-drop shortcut reordering.
 - [ ] Add keyboard alternatives for adding shortcuts to empty grid cells.
 - [ ] Ensure every image, icon, control, and interactive element has an accessible name.
-- [ ] Make editing and deleting shortcuts fully usable with a keyboard.
+- [x] Make editing and deleting shortcuts fully usable with a keyboard.
 - [ ] Ensure no essential drag-and-drop operation depends only on mouse interaction.
 - [ ] Associate all form inputs with visible or accessible labels.
 - [ ] Add accessible names and dialog relationships for modal dialogs.
@@ -26,28 +26,28 @@ This document tracks the work needed to achieve WCAG 2.2 A and AA conformance fo
 - [ ] Add automatic contrast validation for custom backgrounds and label colors.
 - [ ] Reject unsafe custom color combinations or provide an automatic contrast-safe fallback.
 - [ ] Add text-outline or shadow safeguards for labels while retaining the text-shadow option.
-- [ ] Increase edit/delete controls to at least 24×24 CSS pixels.
+- [x] Increase edit/delete controls to at least 24×24 CSS pixels.
 - [ ] Provide at least 24×24 CSS pixels for tightly spaced interactive targets, or sufficient spacing around smaller targets.
 - [ ] Ensure normal text has at least 4.5:1 contrast against its effective background.
 - [ ] Ensure large text has at least 3:1 contrast against its effective background.
 - [ ] Ensure UI component boundaries and focus indicators have at least 3:1 contrast.
-- [ ] Add visible, high-contrast focus states for every interactive element.
+- [x] Add visible, high-contrast focus states for every interactive element.
 - [ ] Check contrast in dark theme, light theme, and every custom accent/background combination.
 - [ ] Avoid using color alone to communicate editing, selection, lock, or active states.
 
 ## Semantic and ARIA fixes
 
-- [ ] Add `aria-labelledby` to `#dlg-item` and `#dlg-settings`.
+- [x] Add `aria-labelledby` to `#dlg-item` and `#dlg-settings`.
 - [ ] Give the shortcut grid an appropriate accessible structure or announcement.
 - [ ] Preserve meaningful shortcut names when labels are hidden.
 - [ ] Announce mode changes, successful imports/exports, and shortcut movement.
 - [ ] Review `aria-pressed` states and synchronize them with visible UI state.
 - [ ] Use localized accessible text consistently; avoid hard-coded Spanish text in JavaScript.
-- [ ] Review dynamically generated edit/delete buttons for names and focus handling.
+- [x] Review dynamically generated edit/delete buttons for names and focus handling.
 
 ## Keyboard interaction
 
-- [ ] Add arrow-key or Tab-based shortcut movement controls.
+- [x] Add arrow-key shortcut movement controls.
 - [ ] Add keyboard shortcuts or buttons for moving a shortcut up, down, left, and right in edit mode.
 - [ ] Ensure the settings dialog's controls follow a logical Tab order.
 - [ ] Add a visible skip or focus path for the settings and item dialogs.
