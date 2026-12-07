@@ -13,7 +13,7 @@ search, shortcuts in a grid with gaps, access and editing modes, light/dark them
 
 ```
 manifest.json     Manifest V3: replaces the new-tab page and declares permissions
-_locales/         All interface and manifest translations (English, Spanish, Catalan)
+_locales/         Locale index and interface/manifest translations (English, Spanish, Catalan)
 background.js     Service worker: the extension icon opens the page
 newtab.html       Start page
 newtab.css        Styles and themes
@@ -29,7 +29,7 @@ Permissions: `storage` for settings and shortcut metadata, `search` for the defa
 `favicon` for site icons. Uploaded background images and shortcut icons are stored locally in IndexedDB.
 The extension has no website access permissions or remote code.
 The `_locales/<locale>/messages.json` files contain all translations and localize the manifest metadata
-so extension stores can detect the package's supported locales. `locales/index.json` lists the languages
+so extension stores can detect the package's supported locales. `_locales/index.json` lists the languages
 available in the app's language selector.
 
 ## Load the extension for testing

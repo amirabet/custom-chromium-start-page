@@ -1216,7 +1216,7 @@ async function loadLocale(locale) {
 let availableLocales = [];
 
 async function discoverLocales() {
-  const indexUrl = chrome.runtime.getURL('locales/index.json');
+  const indexUrl = chrome.runtime.getURL('_locales/index.json');
   const response = await fetch(indexUrl);
   if (!response.ok) return;
   const codes = await response.json();

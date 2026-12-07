@@ -14,7 +14,7 @@ copia de seguridad en JSON.
 
 ```
 manifest.json     Manifest V3: sustituye la pestaña nueva y declara los permisos
-_locales/         Todas las traducciones de la interfaz y del manifiesto (inglés, español y catalán)
+_locales/         Índice de idiomas y traducciones de la interfaz y el manifiesto (inglés, español y catalán)
 background.js     Service worker: el icono de la extensión abre la página
 newtab.html       Página de inicio
 newtab.css        Estilos y temas
@@ -29,7 +29,7 @@ Permisos: `storage` para ajustes y metadatos de accesos, `search` (motor de bús
 `favicon` (iconos de los sitios). Las imágenes de fondo y los iconos personalizados subidos se guardan
 localmente en IndexedDB. No hay permisos de acceso a sitios web ni código remoto.
 Los archivos `_locales/<idioma>/messages.json` contienen todas las traducciones y localizan los metadatos
-del manifiesto para que las tiendas detecten los idiomas incluidos. `locales/index.json` enumera los idiomas
+del manifiesto para que las tiendas detecten los idiomas incluidos. `_locales/index.json` enumera los idiomas
 disponibles en el selector de idioma de la aplicación.
 
 ## Probar la extensión de forma independiente
